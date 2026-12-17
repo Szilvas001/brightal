@@ -14,7 +14,7 @@ export const PINK_MARQUISE_SPEC=Object.freeze({
   bandMin:1.2,bandMax:2.3,bandThickness:1.6,
   // North/south tips and three mirrored pair positions on each end.
   // The coordinates follow the photographed, pointed silhouette.
-  halo:[[0,7.08],[0,-7.08],...[[2.02,5.65],[3.39,3.59],[4.10,1.23]]
+  halo:[[0,7.018],[0,-7.018],...[[1.988,5.596],[3.335,3.556],[4.039,1.215]]
     .flatMap(([x,z])=>[[-x,-z],[x,-z],[-x,z],[x,z]])]
 });
 const {length,width,depth,haloDiameter,bandMin,bandMax,bandThickness,halo}=PINK_MARQUISE_SPEC;
@@ -28,7 +28,7 @@ export function buildPinkMarquise(s,environment,metalColors){
   const group=new T.Group(),gems=[],contacts=[],mountings=[];
   const metal=new T.MeshPhysicalMaterial({color:metalColors[s.metal],metalness:1,roughness:s.finish==='polished'?.105:s.finish==='satin'?.29:.4});
   const inner=s.size/(2*Math.PI), radius=inner+bandThickness/2;
-  const centreY=inner+bandThickness+depth*.72+.70, haloY=centreY-.38;
+  const centreY=inner+bandThickness+depth*.72+.70, haloY=centreY-.24;
   const {Manifold}=getKernel();
   function mesh(geo,mat,role,host=false){
     const o=new T.Mesh(geo,mat);o.scale.setScalar(SCENE);
@@ -95,6 +95,28 @@ export function buildPinkMarquise(s,environment,metalColors){
   // The centre's gallery follows the lens at depth; six fastening locations:
   // four rounded side claws and two V-shaped protector claws at the tips.
   const galleryY=centreY-1.75,outlineAt=a=>lens('marquise',a).map(n=>n*length/3.3);
+  // Continuous inner halo seat immediately below the girdles: fills the
+  // sightline through the narrow centre/halo seam with real cast gold,
+  // while all fifteen gemstone seats remain cut by the main kernel.
+  const seamY=centreY-.52;
+  const seam=Array.from({length:16},(_,i)=>outlineAt(i*2*Math.PI/16));
+  for(let i=0;i<seam.length;i++){
+    const [x,z]=seam[i],[nx,nz]=seam[(i+1)%seam.length];
+    capsule([x,seamY,z],[nx,seamY,nz],.34,'inner-halo-seat');
+  }
+  for(const [x,z] of sorted){
+    // Connect each white basket to the closest point on the actual
+    // polygonal marquise girdle, then carve the two stone seats.
+    let nearest=null,distance=Infinity;
+    for(let i=0;i<seam.length;i++){
+      const [a,b]=seam[i],[c,d]=seam[(i+1)%seam.length],dx=c-a,dz=d-b;
+      const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)));
+      const q=[a+t*dx,b+t*dz],dist=Math.hypot(x-q[0],z-q[1]);
+      if(dist<distance){nearest=q;distance=dist;}
+    }
+    const [a,b]=nearest,k=.48/distance;
+    capsule([a,seamY,b],[a+(x-a)*k,seamY,b+(z-b)*k],.30,'inner-seat-bridge');
+  }
   const pts=Array.from({length:24},(_,i)=>outlineAt(i*2*Math.PI/24).map(v=>v*.60));
   for(let i=0;i<pts.length;i++){
     const [x,z]=pts[i],[nx,nz]=pts[(i+1)%pts.length];
@@ -112,9 +134,9 @@ export function buildPinkMarquise(s,environment,metalColors){
   // Gallery/rib joints and rising cathedral arms genuinely connect to the
   // shank. The lower structure is a reconstruction, not original CAD.
   for(const sx of [-1,1])for(const sz of [-1,1]){
-    capsule([sx*1.25,galleryY,sz*2.15],[sx*3.39,haloY-.76,sz*3.59],.40,'basket-rib');
-    capsule([sx*3.4,Math.sqrt(radius*radius-3.4*3.4),sz*.24],[sx*3.39,haloY-.76,sz*1.23],.48,'cathedral');
-    capsule([sx*3.39,haloY-.76,sz*1.23],[sx*4.10,haloY-.76,sz*1.23],.40,'cathedral');
+    capsule([sx*1.25,galleryY,sz*2.15],[sx*3.335,haloY-.76,sz*3.556],.40,'basket-rib');
+    capsule([sx*3.4,Math.sqrt(radius*radius-3.4*3.4),sz*.24],[sx*3.335,haloY-.76,sz*1.215],.48,'cathedral');
+    capsule([sx*3.335,haloY-.76,sz*1.215],[sx*4.039,haloY-.76,sz*1.215],.40,'cathedral');
   }
   capsule([0,radius,0],[0,galleryY,0],.54,'head-base');
   for(const side of [-1,1])capsule([0,galleryY,0],[side*1.6,galleryY,0],.40,'centre-gallery');

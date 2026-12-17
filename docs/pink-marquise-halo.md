@@ -27,3 +27,10 @@ OBJ + MTL, faceted STEP (not parametric/NURBS CAD), coloured 3MF and JSON.
 The STEP/3MF use the same validated triangulated mesh as the OBJ; there
 is no second independent geometry generator. STEP import compatibility must
 be confirmed in the workshop's CAD application.
+
+Revision 3: tighter projected girdle clearances of 0.0177–0.0181 mm and
+a continuous inner halo seat with 14 small bridges under the seam, cut
+against the gemstones. No see-through gap remains at the measured closest
+points in the top view. The open lower baskets remain accessible.
+This is a very tight concept tolerance; use real stone scans and the
+goldsmith's fit, finishing and stone-setting allowances before casting.
