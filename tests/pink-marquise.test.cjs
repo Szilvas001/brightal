@@ -1,0 +1,35 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {unzipSync}=require('fflate');
+test('pink marquise is an independent, fixed photo-calibrated design with fourteen white diamonds',async()=>{
+ const {initKernel}=await import('../public/builder/kernel.mjs');await initKernel();
+ const {stylePreset,PRESETS}=await import('../public/builder/catalog.mjs');
+ const {normalize}=await import('../public/builder/state.mjs');
+ const {buildRing}=await import('../public/builder/model.mjs');
+ const {inspectDesign}=await import('../public/builder/geometry-rules.mjs');
+ const {PINK_MARQUISE_SPEC}=await import('../public/builder/pink-marquise.mjs');
+ const {Box3,Vector3}=await import('three');
+ const c=stylePreset('pinkmarquise');assert.equal(PRESETS.filter(p=>p.config.style===c.style).length,1);
+ assert.equal(c.metal,'yellow14');assert.equal(c.shape,'marquise');assert.equal(c.gemTone,'blush');assert.equal(c.prongs,6);
+ assert.equal(normalize({...c,shape:'round',gemTone:'ice',sideTone:'ruby',prongs:4}).gemTone,'blush');
+ const m=buildRing(c,null);assert.equal(m.gems.length,15);
+ assert.equal(m.gems.filter(g=>g.userData.hero).length,1);
+ assert.equal(m.gems.filter(g=>g.userData.tone==='ice'&&g.userData.shape==='round').length,14);
+ const dim=new Box3().setFromObject(m.gems[0]).getSize(new Vector3()).divideScalar(.8);
+ assert.ok(Math.abs(dim.z-PINK_MARQUISE_SPEC.length)<1e-5);assert.ok(Math.abs(dim.x-PINK_MARQUISE_SPEC.width)<1e-5);
+ const result=inspectDesign(c);assert.equal(result.valid,true,JSON.stringify(result.violations));
+ assert.equal(result.metrics.stones,15);assert.ok(result.metrics.minimumWallMm>=1);
+ m.group.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});
+});
+test('admin workshop package retains the exact closed mesh, separate stones and coloured 3MF',async()=>{
+ const {parseDesign,makePackage}=require('../server/designs');
+ const design=await parseDesign(JSON.stringify({version:3,design:{style:'pinkmarquise',metal:'yellow14'},name:'Pink Marquise Halo'}));
+ const zip=unzipSync(await makePackage({design,requestNumber:'TEST',createdAt:'2026-12-17'}));
+ for(const name of ['ring.step','ring.3mf','ring-metal-mm.stl','ring-stones-mm.stl','ring-concept.obj','ring-materials.mtl'])assert.ok(zip[name]?.length,name);
+ const manifest=JSON.parse(Buffer.from(zip['design.json']).toString());assert.equal(manifest.engineering.assemblyValidation.valid,true);
+ assert.equal(manifest.meshParts.filter(p=>p.kind==='gemstone').length,15);
+ const obj=Buffer.from(zip['ring-concept.obj']).toString(),step=Buffer.from(zip['ring.step']).toString();
+ assert.equal((step.match(/=FACETED_BREP\(/g)||[]).length,16);assert.ok(step.endsWith('END-ISO-10303-21;\n'));
+ assert.match(obj,/usemtl pink_diamond/);assert.match(obj,/usemtl white_diamond/);
+ const threeMf=Buffer.from(unzipSync(zip['ring.3mf'])['3D/3dmodel.model']).toString();
+ assert.equal((threeMf.match(/<object id=/g)||[]).length,16);assert.match(threeMf,/#F8A9C5FF/);assert.match(threeMf,/#F2D69BFF/);
+});

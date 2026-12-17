@@ -12,7 +12,7 @@ for(const [i,p] of PRESETS.entries()) {
  const destination='public'+thumbnailUrl(p.config);
  if(process.argv.includes('--missing')&&fs.existsSync(destination))continue;
  const model=buildFinishedRing(p.config);if(!model.engineering.assemblyValidation.valid)throw new Error(`Invalid thumbnail geometry: ${p.config.style}: ${model.engineering.reason||model.engineering.assemblyValidation.issues.join(",")}`);model.group.updateMatrixWorld(true);
- const camera=new T.PerspectiveCamera(32,1.2,.1,150);camera.position.set(22,19,31);camera.lookAt(0,1.5,0);camera.updateMatrixWorld();
+ const camera=new T.PerspectiveCamera(32,1.2,.1,150);if(p.config.style==='pinkmarquise'){camera.position.set(0,43,0.01);camera.up.set(0,0,-1);camera.lookAt(0,4,0);}else{camera.position.set(22,19,31);camera.lookAt(0,1.5,0);}camera.updateMatrixWorld();
  const faces=[];const light=new T.Vector3(-.4,.8,1).normalize();
  model.group.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,pos=g.attributes.position,idx=g.index,count=idx?idx.count:pos.count;
  for(let j=0;j<count;j+=3){const v=[0,1,2].map(k=>new T.Vector3().fromBufferAttribute(pos,idx?idx.getX(j+k):j+k).applyMatrix4(o.matrixWorld));const norm=v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0])).normalize();if(norm.dot(camera.position.clone().sub(v[0]))<0)continue;
