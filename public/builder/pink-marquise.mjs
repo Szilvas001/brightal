@@ -9,12 +9,12 @@ import {SCENE} from './design-rules.mjs';
 
 export const PINK_MARQUISE_STYLE='pinkmarquise';
 export const PINK_MARQUISE_SPEC=Object.freeze({
-  length:11.6,width:6.0,depth:3.7,haloDiameter:2.6,
-  nominalCenterCarat:1.5,nominalHaloCarat:.84,
+  length:11.6,width:6.0,depth:3.7,haloDiameter:2.4,
+  nominalCenterCarat:1.5,nominalHaloCarat:.66,centerColor:"#C9848C",
   bandMin:1.2,bandMax:2.3,bandThickness:1.6,
   // North/south tips and three mirrored pair positions on each end.
   // The coordinates follow the photographed, pointed silhouette.
-  halo:[[0,8.05],[0,-8.05],...[[2.20,6.39],[3.55,4.10],[4.30,1.36]]
+  halo:[[0,7.08],[0,-7.08],...[[2.02,5.65],[3.39,3.59],[4.10,1.23]]
     .flatMap(([x,z])=>[[-x,-z],[x,-z],[-x,z],[x,z]])]
 });
 const {length,width,depth,haloDiameter,bandMin,bandMax,bandThickness,halo}=PINK_MARQUISE_SPEC;
@@ -28,7 +28,7 @@ export function buildPinkMarquise(s,environment,metalColors){
   const group=new T.Group(),gems=[],contacts=[],mountings=[];
   const metal=new T.MeshPhysicalMaterial({color:metalColors[s.metal],metalness:1,roughness:s.finish==='polished'?.105:s.finish==='satin'?.29:.4});
   const inner=s.size/(2*Math.PI), radius=inner+bandThickness/2;
-  const centreY=inner+bandThickness+depth*.72+.70, haloY=centreY-.5;
+  const centreY=inner+bandThickness+depth*.72+.70, haloY=centreY-.38;
   const {Manifold}=getKernel();
   function mesh(geo,mat,role,host=false){
     const o=new T.Mesh(geo,mat);o.scale.setScalar(SCENE);
@@ -70,10 +70,10 @@ export function buildPinkMarquise(s,environment,metalColors){
     const {geometry,planes}=gemGeometry(shape,hero?lens:undefined);
     const scale=hero?length/3.3:haloDiameter/2;
     const material=gemstoneMaterial(planes,environment,tone,s.color,s.light,s.fire);
-    if(hero)material.uniforms.absorption.value.set(.015,.24,.14); // pale rose, diamond IOR
+    if(hero)material.uniforms.absorption.value.set(.025,.88,.68); // stronger purplish pink, 2PP photo reference
     const o=new T.Mesh(geometry,material);
     o.scale.setScalar(scale*SCENE);o.position.set(x*SCENE,y*SCENE,z*SCENE);
-    Object.assign(o.userData,{gem:true,hero,shape,tone,...(hero?{}:{melee:'halo'})});group.add(o);gems.push(o);return o;
+    Object.assign(o.userData,{gem:true,hero,shape,tone,...(hero?{displayColor:PINK_MARQUISE_SPEC.centerColor}:{melee:'halo'})});group.add(o);gems.push(o);return o;
   }
   stone('marquise',0,centreY,0,'blush',true);
   // Individual open basket seats. The outer round bead and the two inner
@@ -83,13 +83,13 @@ export function buildPinkMarquise(s,environment,metalColors){
   for(let i=0;i<sorted.length;i++){
     const [x,z]=sorted[i], [nx,nz]=sorted[(i+1)%sorted.length];
     stone('round',x,haloY,z,'ice',false);
-    torus(x,haloY-.51,z,1.00,.31);
+    torus(x,haloY-.47,z,.92,.30);
     // Join neighbouring baskets below their pavilions, not across the crowns.
-    capsule([x,haloY-.82,z],[nx,haloY-.82,nz],.30,'halo-gallery');
+    capsule([x,haloY-.76,z],[nx,haloY-.76,nz],.30,'halo-gallery');
     const outward=Math.atan2(z/1.65,x);
     for(const angle of [outward,outward+2*Math.PI/3,outward-2*Math.PI/3]){
       const dx=Math.cos(angle),dz=Math.sin(angle);
-      capsule([x+dx*1.02,haloY-.58,z+dz*1.02],[x+dx*1.23,haloY+.13,z+dz*1.23],.29,'halo-prong',.25);
+      capsule([x+dx*.94,haloY-.54,z+dz*.94],[x+dx*1.13,haloY+.13,z+dz*1.13],.29,'halo-prong',.25);
     }
   }
   // The centre's gallery follows the lens at depth; six fastening locations:
@@ -112,9 +112,9 @@ export function buildPinkMarquise(s,environment,metalColors){
   // Gallery/rib joints and rising cathedral arms genuinely connect to the
   // shank. The lower structure is a reconstruction, not original CAD.
   for(const sx of [-1,1])for(const sz of [-1,1]){
-    capsule([sx*1.25,galleryY,sz*2.15],[sx*3.55,haloY-.82,sz*4.10],.40,'basket-rib');
-    capsule([sx*3.4,Math.sqrt(radius*radius-3.4*3.4),sz*.24],[sx*3.55,haloY-.82,sz*1.36],.48,'cathedral');
-    capsule([sx*3.55,haloY-.82,sz*1.36],[sx*4.30,haloY-.82,sz*1.36],.40,'cathedral');
+    capsule([sx*1.25,galleryY,sz*2.15],[sx*3.39,haloY-.76,sz*3.59],.40,'basket-rib');
+    capsule([sx*3.4,Math.sqrt(radius*radius-3.4*3.4),sz*.24],[sx*3.39,haloY-.76,sz*1.23],.48,'cathedral');
+    capsule([sx*3.39,haloY-.76,sz*1.23],[sx*4.10,haloY-.76,sz*1.23],.40,'cathedral');
   }
   capsule([0,radius,0],[0,galleryY,0],.54,'head-base');
   for(const side of [-1,1])capsule([0,galleryY,0],[side*1.6,galleryY,0],.40,'centre-gallery');

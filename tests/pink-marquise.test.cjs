@@ -12,6 +12,7 @@ test('pink marquise is an independent, fixed photo-calibrated design with fourte
  assert.equal(c.metal,'yellow14');assert.equal(c.shape,'marquise');assert.equal(c.gemTone,'blush');assert.equal(c.prongs,6);
  assert.equal(normalize({...c,shape:'round',gemTone:'ice',sideTone:'ruby',prongs:4}).gemTone,'blush');
  const m=buildRing(c,null);assert.equal(m.gems.length,15);
+ assert.equal(m.gems[0].userData.displayColor,'#C9848C');
  assert.equal(m.gems.filter(g=>g.userData.hero).length,1);
  assert.equal(m.gems.filter(g=>g.userData.tone==='ice'&&g.userData.shape==='round').length,14);
  const dim=new Box3().setFromObject(m.gems[0]).getSize(new Vector3()).divideScalar(.8);
@@ -31,5 +32,5 @@ test('admin workshop package retains the exact closed mesh, separate stones and 
  assert.equal((step.match(/=FACETED_BREP\(/g)||[]).length,16);assert.ok(step.endsWith('END-ISO-10303-21;\n'));
  assert.match(obj,/usemtl pink_diamond/);assert.match(obj,/usemtl white_diamond/);
  const threeMf=Buffer.from(unzipSync(zip['ring.3mf'])['3D/3dmodel.model']).toString();
- assert.equal((threeMf.match(/<object id=/g)||[]).length,16);assert.match(threeMf,/#F8A9C5FF/);assert.match(threeMf,/#F2D69BFF/);
+ assert.equal((threeMf.match(/<object id=/g)||[]).length,16);assert.match(threeMf,/#C9848CFF/);assert.match(threeMf,/#F2D69BFF/);
 });

@@ -10,13 +10,13 @@ style deliberately substitutes a pink lab-grown diamond (diamond IOR 2.417).
 
 From the supplied top photo: 14 round stones, arranged as two tips plus six
 mirrored pairs. The model fixes the centre at approximately 11.6 × 6.0 ×
-3.7 mm, halo diameter 2.6 mm and stone placement as individual coordinates.
+3.7 mm, halo diameter 2.4 mm and stone placement as individual coordinates.
 Those absolute values, the underside, crown/pavilion and prong stock are
 reconstructions, not measurements from an original ring or stone scan.
-The simulated diamond volume suggests roughly 1.5 ct centre and 0.84 ct
+The simulated diamond volume suggests roughly 1.5 ct centre and 0.66 ct
 total halo; the manufacturer's published 1.26 ct cannot be confirmed using
 the picture alone. Obtain actual diamonds and have a goldsmith adjust the
-settings before production. Lighting and cut alter apparent pink colour.
+settings before production. Lighting and cut alter apparent pink colour. Revision 2: 2PP purplish-pink chart reference, display swatch #C9848C, smaller halo stones and approximately 0.08 mm projected girdle gaps.
 
 The geometric catalogue design is fixed to retain its silhouette. Metal,
 finish, illumination, EU ring size and engraving choice remain available.

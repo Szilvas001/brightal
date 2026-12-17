@@ -32,7 +32,7 @@ function parseObj(obj){
 const materialIndex=p=>p.name==='BRIGHTAL_metal'?0:p.name==='gemstone_1'?1:2;
 const humanName=p=>['Gold setting','Pink marquise diamond','White diamond '+p.name.split('_').at(-1)][materialIndex(p)];
 const metalColor={yellow14:'F2D69B',yellow18:'F5CD83',white14:'E8E7E3',white18:'EEEAE3',rose14:'F1C5AD',rose18:'EEB397'};
-const colours=metal=>[metalColor[metal]||metalColor.yellow14,'F8A9C5','FFFFFF'];
+const colours=metal=>[metalColor[metal]||metalColor.yellow14,'C9848C','FFFFFF'];
 const real=n=>{const s=Number(n).toFixed(6).replace(/0+$/,'');return s.endsWith('.')?s+'0':s;};
 function step(parts){
  const lines=[];let id=0;const add=s=>{lines.push('#'+(++id)+'='+s+';');return '#'+id;};
