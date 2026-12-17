@@ -88,6 +88,14 @@ async function makePackage(request, files = []) {
   };
   if(model.engineering?.assemblyValidation?.valid) entries['ring-metal-mm.stl']=exported.stl;
   entries['ring-stones-mm.stl']=exported.stonesStl;
+  if(s.style==='pinkmarquise' && model.engineering?.assemblyValidation?.valid){
+    const files=require('./cad/faceted-export.cjs').facetedExports(exported.obj,s.metal);
+    entries['ring-concept.obj']=strToU8(files.obj);
+    entries['ring-materials.mtl']=strToU8(files.mtl);
+    entries['ring.step']=strToU8(files.step);
+    entries['ring.3mf']=files.threeMf;
+    entries['READ-ME.txt']=strToU8(Buffer.from(entries['READ-ME.txt']).toString()+'\n\nPink Marquise Halo: ring.step is faceted CAD in millimetres (not parametric STEP); ring.3mf retains the pink/white/gold material colours. OBJ and MTL should stay together. The original photograph does not establish exact dimensions, stone scan, carat or underside. The workshop must verify these before manufacture.');
+  }
   const photos = [];
   for (const [i, file] of files.entries()) {
     const ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[file.mimetype];

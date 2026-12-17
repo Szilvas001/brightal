@@ -41,6 +41,7 @@ const names = {
   coral: ["Korall betét", "Coral inlay"],
   solitaire: ["Szoliter", "Solitaire"],
   halo: ["Halo", "Halo"],
+  pinkmarquise: ["Pink Marquise Halo", "Pink Marquise Halo"],
   trilogy: ["Háromköves", "Three stone"],
   vintage: ["Vintage", "Vintage"],
   pave: ["Pavé", "Pavé"],
@@ -645,7 +646,7 @@ function RingBuilder({ lang = "hu", onQuote, onUpload }) {
     {name:L('Hűvös karakter','Cool character'),hint:L('Fehérarany · zafír · tükörfény','White gold · sapphire · polished'),patch:{metal:'white18',gemTone:'sapphire',finish:'polished'}}
   ];
   const guides = [
-    L('Kezdd egy sziluettel. A 44 alapforma közül választhatsz; a következő lépésekben a részleteket te alakítod.', 'Start with a silhouette. Choose from 44 base styles, then make the details yours.'),
+    L('Kezdd egy sziluettel. A 45 alapforma közül választhatsz; a következő lépésekben a részleteket te alakítod.', 'Start with a silhouette. Choose from 45 base styles, then make the details yours.'),
     L('A csiszolás a kő alakja, a foglalat tartja a követ. Próbálj több formát, és figyeld a változást a 3D nézetben.', 'The cut is the stone’s shape; the setting holds it. Try different shapes and watch the 3D preview.'),
     L('Először válassz fémszínt, utána felületet. A matt és fényes változatot különböző fényben is megnézheted.', 'Choose a metal colour, then its finish. Explore matte and polished surfaces under different lights.'),
     L('Finomítsd a modellhez elérhető részleteket. A csúszkák határait a választott gyűrű és kövek szabják meg.', 'Refine the details available for your model. Slider limits follow your chosen ring and stones.'),
@@ -685,8 +686,8 @@ function RingBuilder({ lang = "hu", onQuote, onUpload }) {
           </h1>
           <p>
             {L(
-              "44 alapforma. Hat egyszerű lépés. A részleteket te álmodod meg.",
-              "44 base styles. Six simple steps. Every detail is your decision.",
+              "45 alapforma. Hat egyszerű lépés. A részleteket te álmodod meg.",
+              "45 base styles. Six simple steps. Every detail is your decision.",
             )}
           </p>
         </div>
@@ -960,7 +961,7 @@ function RingBuilder({ lang = "hu", onQuote, onUpload }) {
               <>
                 <h3>{L("Gyűrű stílusa", "Ring style")}</h3>
                 <label className="rb-style-search">{L('Találd meg az alapformád','Find your starting shape')}<input type="search" value={styleSearch} onChange={e=>{setStyleSearch(e.target.value);setFamily('all');}} placeholder={L('pl. szoliter, hullám, korona…','e.g. solitaire, wave, crown…')}/></label>
-                <p className="rb-search-count" role="status">{OPTIONS.style.filter(v=>inCategory(v,family)&&(label(v)+' '+v).toLocaleLowerCase().includes(styleSearch.trim().toLocaleLowerCase())).length} / 44 {L('alapforma','base styles')}{styleSearch&&<button onClick={()=>setStyleSearch('')}>{L('Keresés törlése','Clear search')}</button>}</p>
+                <p className="rb-search-count" role="status">{OPTIONS.style.filter(v=>inCategory(v,family)&&(label(v)+' '+v).toLocaleLowerCase().includes(styleSearch.trim().toLocaleLowerCase())).length} / {OPTIONS.style.length} {L('alapforma','base styles')}{styleSearch&&<button onClick={()=>setStyleSearch('')}>{L('Keresés törlése','Clear search')}</button>}</p>
                 <div className="rb-family">
                   {[
                     ...CATEGORIES.map(c=>[c.id,L(...c.name)]),
@@ -1013,8 +1014,9 @@ function RingBuilder({ lang = "hu", onQuote, onUpload }) {
               </>
             )}
             {step === 1 && isModern(s) && stoneControls()}
+            {step === 1 && s.style==='pinkmarquise' && <><h3>{L('Pink marquise gyémánt','Pink marquise diamond')}</h3><p>{L('Fix, fotóalapú 11,6 × 6,0 mm-es arányok; az ötvös a tényleges kőméretet és karátsúlyt ellenőrzi.','Fixed photo-calibrated 11.6 × 6.0 mm proportions; actual stone dimensions and carat require workshop verification.')}</p></>}
             {step === 1 &&
-              !isModern(s) &&
+              s.style!=='pinkmarquise' && !isModern(s) &&
               (isBand(s)&&!isDaily(s) ? (
                 <div className="rb-editorial">
                   <Icon />
@@ -1107,7 +1109,8 @@ function RingBuilder({ lang = "hu", onQuote, onUpload }) {
               {s.alternateGems&&modernLayout(s).stones.length>1&&tones('sideTone')}
               <p className="rb-fine">{L('Az ívek és a foglalatok egyetlen összefüggő fémtestet alkotnak. A szükséges szélesség a kőméretekhez igazodik.','The curves and settings form one continuous metal body. The required width adapts to the stone dimensions.')}</p>
             </>}
-            {step === 3 && !isModern(s) && (
+            {step === 3 && s.style==='pinkmarquise' && <><h3>{L('Egyedi halo','Bespoke halo')}</h3><p>{L('14 kerek, fehér gyémánt; két csúcskő és hat tükrözött pár. A foglalat a fotó alapján rögzített.','14 white round diamonds; two end stones and six mirrored pairs. The photo-calibrated setting is fixed.')}</p></>}
+            {step === 3 && s.style!=='pinkmarquise' && !isModern(s) && (
               <>
                 {!isBand(s) && (
                   <>
@@ -1257,8 +1260,8 @@ function RingBuilder({ lang = "hu", onQuote, onUpload }) {
             )}
             {step === 4 && (
               <>
-                {!isModern(s) && slider("thickness", L("Sín vastagsága", "Band thickness"), 1.4, 3, .1, "mm")}
-                {slider(
+                {s.style!=='pinkmarquise' && !isModern(s) && slider("thickness", L("Sín vastagsága", "Band thickness"), 1.4, 3, .1, "mm")}
+                {s.style!=='pinkmarquise' && slider(
                   "width",
                   L("Sín szélessége", "Band width"),
                   isModern(s)?minBandWidth(s):1.6,
@@ -1275,9 +1278,9 @@ function RingBuilder({ lang = "hu", onQuote, onUpload }) {
                   "mm",
                 )}
                 <div className="rb-select-row">
-                  {!isModern(s) &&
+                  {s.style!=='pinkmarquise' && !isModern(s) &&
                     select("profile", L("Sín profilja", "Band profile"))}
-                  {(!isBand(s)||isDaily(s)) && s.setting !== "bezel" && (
+                  {s.style!=='pinkmarquise' && (!isBand(s)||isDaily(s)) && s.setting !== "bezel" && (
                     <label className="rb-select">
                       {L("Karmok", "Prongs")}
                       <select
@@ -1293,7 +1296,7 @@ function RingBuilder({ lang = "hu", onQuote, onUpload }) {
                     </label>
                   )}
                 </div>
-                {!isModern(s) && (!isBand(s)||isDaily(s)) &&
+                {s.style!=='pinkmarquise' && !isModern(s) && (!isBand(s)||isDaily(s)) &&
                   slider(
                     "height",
                     L("Foglalat emelése", "Setting lift"),

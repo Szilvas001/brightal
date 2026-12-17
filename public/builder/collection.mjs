@@ -1,5 +1,6 @@
 // Original BRIGHTAL proportions informed by the linked research, not replicas.
 export const COLLECTION = [
+  {style:'pinkmarquise',name:['Pink Marquise Halo','Pink Marquise Halo'],story:['Rózsaszín marquise gyémánt, tizennégy fehér kővel.','Pink marquise diamond framed by fourteen white diamonds.'],config:{shape:'marquise',gemTone:'blush',sideTone:'ice',metal:'yellow14',width:2.3,prongs:6,carat:1.5}},
   {style:'split',name:['Air Split','Air Split'],story:['Kettéváló vállak, könnyed központi foglalat.','Split shoulders and an airy central setting.'],config:{shape:'oval',width:3.4,setting:'claw',carat:1.2,metal:'white18'}},
   {style:'trilogy',name:['Modern Trio','Modern Trio'],story:['Három kő, tiszta arányok és sima keretek.','Three stones, balanced proportions and smooth frames.'],config:{shape:'emerald',width:2.8,setting:'bezel',sideShape:'round',sideCarat:.2,metal:'yellow18'}},
   {style:'duet',name:['Dialogue','Dialogue'],story:['Két eltérő csiszolás személyes találkozása.','A personal pairing of contrasting cuts.'],config:{shape:'pear',sideShape:'emerald',width:2.5,carat:.8,metal:'rose18'}},

@@ -82,11 +82,11 @@ export function outline(shape, a) {
   return [x, z];
 }
 
-export function gemGeometry(shape) {
+export function gemGeometry(shape, outlineFn=outline) {
   const points = [];
   const ring = (count, r, y, offset = 0) => {
     for (let i = 0; i < count; i++) {
-      const [x, z] = outline(shape, (2 * Math.PI * (i + offset)) / count);
+      const [x, z] = outlineFn(shape, (2 * Math.PI * (i + offset)) / count);
       points.push(new T.Vector3(x * r, y, z * r));
     }
   };
