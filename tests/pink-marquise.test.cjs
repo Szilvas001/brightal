@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {unzipSync}=require('fflate');
-test('pink marquise is an independent, fixed photo-calibrated design with fourteen white diamonds',async()=>{
+test('Rózsa Navette is the fixed V7 workshop model: one metal body, a pink marquise and fourteen 2 mm white diamonds',async()=>{
  const {initKernel}=await import('../public/builder/kernel.mjs');await initKernel();
  const {stylePreset,PRESETS}=await import('../public/builder/catalog.mjs');
  const {normalize}=await import('../public/builder/state.mjs');
@@ -16,9 +16,12 @@ test('pink marquise is an independent, fixed photo-calibrated design with fourte
  assert.equal(m.gems.filter(g=>g.userData.hero).length,1);
  assert.equal(m.gems.filter(g=>g.userData.tone==='ice'&&g.userData.shape==='round').length,14);
  const dim=new Box3().setFromObject(m.gems[0]).getSize(new Vector3()).divideScalar(.8);
- assert.ok(Math.abs(dim.z-PINK_MARQUISE_SPEC.length)<1e-5);assert.ok(Math.abs(dim.x-PINK_MARQUISE_SPEC.width)<1e-5);
+ assert.ok(Math.abs(dim.z-PINK_MARQUISE_SPEC.length)<1e-3);assert.ok(Math.abs(dim.x-PINK_MARQUISE_SPEC.width)<1e-3);
+ // The white stones are the V7 2.0 mm rounds, the metal the V7 volume (validation.json: 244.86 mm³), sized EU 54.
+ for(const g of m.gems.slice(1)){const d=new Box3().setFromObject(g).getSize(new Vector3()).divideScalar(.8);assert.ok(Math.abs(d.x-2)<1e-3&&Math.abs(d.z-2)<1e-3);}
+ assert.equal(normalize({...c,size:60}).size,54);
  const result=inspectDesign(c,{keepModel:true});assert.equal(result.valid,true,JSON.stringify(result.violations));
- assert.equal(result.metrics.stones,15);assert.ok(result.metrics.minimumWallMm>=1);
+ assert.equal(result.metrics.stones,15);assert.ok(result.metrics.minimumWallMm>=1);assert.ok(Math.abs(result.metrics.metalVolumeMm3-244.86)<.5);
  // Check the finished metal closes the direct top sightline at each of
  // the fourteen closest projected centre/halo gaps (rather than merely
  // concealing it with an image or shader).
@@ -28,7 +31,7 @@ test('pink marquise is an independent, fixed photo-calibrated design with fourte
  for(const [x,z] of p.halo){
   let best=Infinity,near;
   for(let i=0;i<poly.length;i++){const [a,b]=poly[i],[c,d]=poly[(i+1)%poly.length],dx=c-a,dz=d-b,t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz))),q=[a+t*dx,b+t*dz],dis=Math.hypot(x-q[0],z-q[1]);if(dis<best){best=dis;near=q;}}
-  const gap=best-p.haloDiameter/2;assert.ok(gap>=.01&&gap<=.025);
+  const gap=best-p.haloDiameter/2;assert.ok(gap>=.01,'halo stone clear of the centre stone');
   const k=gap/2/best,point=new Vector3((near[0]+(x-near[0])*k)*.8,40,(near[1]+(z-near[1])*k)*.8);
   assert.ok(new Raycaster(point,new Vector3(0,-1,0)).intersectObjects(metal,false).length,'gap not backed by metal');
  }

@@ -1,10 +1,12 @@
 import { initKernel } from './kernel.mjs';
 import {buildFinishedRing} from './finished-model.mjs';
+import {loadPinkMarquise} from './pink-marquise.mjs';
 const cache = new Map();
 const pack = (model, start, engineering = model.engineering) => ({object:model.group.toJSON(),radius:model.radius,width:model.width,engineering,buildMs:performance.now()-start});
 self.onmessage = async ({data:{id,config}}) => {
   try {
     await initKernel();
+    if(config.style==='pinkmarquise') await loadPinkMarquise();
     const key=JSON.stringify({...config,rotate:false});
     const cached=cache.get(key);
     if(cached){self.postMessage({id,packed:cached});return;}

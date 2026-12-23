@@ -408,6 +408,7 @@ export function inspectDesign(input, {exportCheck = true, keepModel = false, mut
       const sectionSources = legacy ? [shanks.slice(1).reduce((all, x) => own(all.add(x.solid)), shanks[0].solid)] : [body];
       const blocked = legacy ? [] : modernLayout(s).stones.map(x => [x.angle, Math.asin(Math.min(1, (Math.max(x.length, x.width) / 2 + s.bezelWall + .4) / (s.size / (2 * Math.PI))))]);
       let thinnest = Infinity;
+      const workshopMesh = legacy && shanks.some(x => x.object.userData.workshopMesh), boreY = s.size / (2 * Math.PI) * SCENE;
       for (let i = 0; i < 24; i++) {
         const a = (i + .5) / 24 * Math.PI * 2;
         if (blocked.some(([centre, half]) => Math.abs(Math.atan2(Math.sin(a - centre), Math.cos(a - centre))) < half)) continue;
@@ -418,6 +419,9 @@ export function inspectDesign(input, {exportCheck = true, keepModel = false, mut
             own(piece);
             const bounds = piece.bounds();
             if ((bounds.min[1] + bounds.max[1]) / 2 < 0 || piece.area() < 1e-4) continue;
+            // A finished workshop mesh is one body, head included: only the
+            // pieces that form the band itself (they reach the finger bore) are the ring body.
+            if (workshopMesh && bounds.min[1] > boreY + .25 * SCENE) continue;
             // Bisection on the inward offset that erases the piece = inscribed radius.
             let low = 0, high = 4;
             for (let k = 0; k < 9; k++) { const mid = (low + high) / 2, shrunk = piece.offset(-mid, 'Round', 2, 24); if (shrunk.isEmpty()) high = mid; else low = mid; shrunk.delete(); }

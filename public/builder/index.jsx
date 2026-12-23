@@ -41,7 +41,7 @@ const names = {
   coral: ["Korall betét", "Coral inlay"],
   solitaire: ["Szoliter", "Solitaire"],
   halo: ["Halo", "Halo"],
-  pinkmarquise: ["Pink Marquise Halo", "Pink Marquise Halo"],
+  pinkmarquise: ["Rózsa Navette", "Pink Marquise Halo"],
   trilogy: ["Háromköves", "Three stone"],
   vintage: ["Vintage", "Vintage"],
   pave: ["Pavé", "Pavé"],
@@ -1269,7 +1269,7 @@ function RingBuilder({ lang = "hu", onQuote, onUpload }) {
                   0.1,
                   "mm",
                 )}
-                {slider(
+                {s.style==='pinkmarquise' ? <p className="rb-note">{L("Gyűrűméret: a modell EU 54-es; az ötvös a megadott méretre igazítja.", "Ring size: the model is EU 54; the goldsmith sizes it to your measurement.")}</p> : slider(
                   "size",
                   L("Gyűrűméret (EU kerület)", "Ring size (EU circumference)"),
                   44,
