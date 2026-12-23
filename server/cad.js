@@ -1,5 +1,5 @@
 'use strict';
-const CUTS=require('../public/builder/cut-standards.json');
+const CUTS=require('./cut-standards');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),{spawn}=require('node:child_process');
 const ROOT=process.env.CAD_DATA_DIR||path.join(__dirname,'../data/cad');
 const PYTHON=process.env.CAD_PYTHON||path.join(__dirname,'../.venv-cad',process.platform==='win32'?'Scripts/python.exe':'bin/python');

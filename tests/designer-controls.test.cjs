@@ -5,7 +5,7 @@ function dispose(model){const geometries=new Set(),materials=new Set();model.gro
 function meshSignature(model){const h=createHash('sha256');model.group.updateMatrixWorld(true);model.group.traverse(o=>{if(!o.isMesh)return;const a=o.geometry.attributes.position.array;assert.ok(a.every(Number.isFinite));h.update(Buffer.from(a.buffer,a.byteOffset,a.byteLength));h.update(JSON.stringify(o.matrixWorld.elements));});const result=h.digest('hex');dispose(model);return result;}
 const ticks=(min,max,step)=>Array.from({length:Math.floor((max-min)/step+1e-7)+1},(_,i)=>Number((min+i*step).toFixed(2)));
 function ranges(s,A){const {isModern,isFashion,ATELIER_STYLES,SQUARE_SHAPES,modernLayout}=A;
- const r={size:ticks(44,72,1),width:ticks(isModern(s)?A.minBandWidth(s):1.6,isModern(s)?10:5,.1),thickness:ticks(isModern(s)?A.minBandThickness(s):1.4,isModern(s)?3.4:3,.1)};
+ const r={size:ticks(44,72,1),width:ticks(isModern(s)?A.minBandWidth(s):A.minClassicWidth(s),isModern(s)?10:5,.1),thickness:ticks(isModern(s)?A.minBandThickness(s):1.4,isModern(s)?3.4:3,.1)};
  if(isModern(s)){
   Object.assign(r,{stoneWidth:ticks(1.5,A.maxStoneWidth(s),.1),stoneDepth:ticks(1,A.maxStoneDepth(s),.1),bezelWall:ticks(.5,.7,.05)});
   if(!SQUARE_SHAPES.includes(s.shape))r.stoneLength=ticks(A.minStoneLength(s),A.maxStoneLength(s),.1);

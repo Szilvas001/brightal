@@ -362,7 +362,7 @@ const headDrop = (scale, shape = 'round') => {
       galleryK = Math.max(line(galleryY), need(galleryY)) + .5 * r / scale;
     }
     const gallery = basket ? tag(loop(shape, galleryK * scale, galleryY * scale, railRadius, assembly), 'gallery', stone, {melee, host: hiddenHalo}) : null;
-    const posts = [], legs = [];
+    const posts = [], legs = [], legRadii = [];
     let baseCount = 8, baseAngles = null, stem = null;
     if (s.setting === "bezel" && centre) {
       // Classic bezel: a collar around the girdle with a narrow lip over the
@@ -408,7 +408,7 @@ const headDrop = (scale, shape = 'round') => {
       // like the claws of a claw head, and end inside the collar wall.
       for (const plan of tube ? [] : legPlans) {
         tag(rod(plan.path, plan.radii, assembly, head), 'post', stone, {ends: [1, 1], melee});
-        legs.push(plan.path);
+        legs.push(plan.path); legRadii.push(plan.radii);
       }
       // What stands around the stone (halo rows, hidden-halo stones) keeps clear of the collar.
       for (let i = 0; i < 16; i++) {
@@ -519,7 +519,7 @@ const headDrop = (scale, shape = 'round') => {
         const bend = post.points.at(-2), lead = start(post).filter((p, i) => i === 0 || p[1] < bend[1] - .5 * r);
         const body = sweep([...lead, ...post.points.slice(-2)], from, r, 22, true);
         tag(rod(body.points, body.radii, assembly, head), 'claw', stone, {ends: [1, 0], melee});
-        legs.push(body.points);
+        legs.push(body.points); legRadii.push(body.radii);
         // What stands near the claw (hidden-halo stones, halo rows) keeps clear of its real, tapered body.
         post.points = body.points; post.reach = from;
       };
@@ -544,7 +544,7 @@ const headDrop = (scale, shape = 'round') => {
           tag(rod(trunk.points, trunk.radii, assembly, head), 'post', stone, {ends: [1, 1], melee});
           const top = trunk.points.at(-1);
           posts.push({...guide, points: trunk.points, reach: baseR});
-          legs.push(trunk.points);
+          legs.push(trunk.points); legRadii.push(trunk.radii);
           for (const angle of [angles[i], angles[i + 1]]) claw(angle, post => {
             // Each branch leaves the trunk's end towards its own side (two rods
             // starting in the very same point would share coincident facets).
@@ -557,14 +557,14 @@ const headDrop = (scale, shape = 'round') => {
     // Where the basket's posts stand (one angle per claw pair): anything else
     // that leaves the gallery starts there, clear of a hidden halo's stones.
     const postAngles = s.setting === "bezel" ? Array.from({length: baseCount}, (_, i) => i * Math.PI / 4) : baseAngles || Array.from({length: baseCount}, (_, i) => 2 * Math.PI * (i + .5) / baseCount);
-    const mount = {assembly, shape, scale, gallery, stone, galleryK, galleryY, radius: r, melee, posts, planes, postAngles, stem, legs};
+    const mount = {assembly, shape, scale, gallery, stone, galleryK, galleryY, radius: r, melee, posts, planes, postAngles, stem, legs, legRadii};
     if (hiddenHalo) addHiddenHalo(mount);
     mountings.push(mount);
     return assembly;
   };
   // Hidden halo: the gallery ring itself becomes a pavé rail. Stones face
   // outwards between the posts; no stone is placed where a post passes.
-  const addHiddenHalo = ({assembly, shape, scale, galleryK, galleryY, posts, legs = []}) => {
+  const addHiddenHalo = ({assembly, shape, scale, galleryK, galleryY, posts, legs = [], legRadii = []}) => {
     const y = galleryY * scale, k = galleryK * scale;
     const samples = Array.from({length: 512}, (_, i) => outline(shape, i / 512 * Math.PI * 2).map(v => v * k));
     const frame = (x, z) => {
@@ -577,7 +577,12 @@ const headDrop = (scale, shape = 'round') => {
       return {along, normal, anchor: [samples[best][0], y, samples[best][1]]};
     };
     const postSegments = posts.flatMap(p => p.points.slice(1).map((b, i) => new T.Line3(new T.Vector3(...p.points[i]), new T.Vector3(...b))));
-    const legSegments = legs.flatMap(path => path.slice(1).map((b, i) => new T.Line3(new T.Vector3(...(path[i].toArray ? path[i].toArray() : path[i])), new T.Vector3(...(b.toArray ? b.toArray() : b)))));
+    // Each leg segment with its thickness at both ends (legs taper towards the top).
+    const vec = p => new T.Vector3(...(p.toArray ? p.toArray() : p));
+    const legSegments = legs.flatMap((path, k) => path.slice(1).map((b, i) => {
+      const radii = legRadii[k], r0 = radii?.[i] ?? 1.6 * rodRadius(scale), r1 = radii?.[i + 1] ?? r0;
+      return {line: new T.Line3(vec(path[i]), vec(b)), r0, r1};
+    }));
     const row = [], nearest = new T.Vector3();
     for (const [x, z] of symmetricRow(shape, k, HIDDEN_STONE * 2 + .1, 48)) {
       const {along, normal} = frame(x, z);
@@ -585,8 +590,10 @@ const headDrop = (scale, shape = 'round') => {
       const reach = posts.length ? Math.min(...postSegments.map(line => line.closestPointToPoint(centre, true, nearest).distanceTo(centre))) : Infinity;
       if (reach < HIDDEN_STONE * 1.05 + Math.max(...posts.map(p => p.reach ?? rodRadius(scale))) + .04) continue;
       // The legs of the head (thickest at the base: 1.6 claw radii) are kept clear too.
-      const legReach = legSegments.length ? Math.min(...legSegments.map(line => line.closestPointToPoint(centre, true, nearest).distanceTo(centre))) : Infinity;
-      if (legReach < HIDDEN_STONE * 1.05 + 1.6 * rodRadius(scale) + .04) continue;
+      if (legSegments.some(({line, r0, r1}) => {
+        const t = line.closestPointToPointParameter(centre, true);
+        return line.at(t, nearest).distanceTo(centre) < HIDDEN_STONE * 1.05 + r0 + (r1 - r0) * t + .04;
+      })) continue;
       const o = gem("round", HIDDEN_STONE, centre.toArray(), s.sideTone, false, assembly);
       o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), normal);
       o.userData.melee = 'hidden';

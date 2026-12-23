@@ -1,5 +1,5 @@
 'use strict';
-const CUTS=require('../public/builder/cut-standards.json');
+const CUTS=require('./cut-standards');
 const fs=require('node:fs');
 const path=require('node:path');
 const SHAPES=['round','oval','pear','emerald','radiant','cushion','princess','marquise','asscher','heart'];

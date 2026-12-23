@@ -1,4 +1,4 @@
-import CUT_STANDARDS from './cut-standards.json' with {type: 'json'};
+import {CUT_STANDARDS} from './cut-standards.mjs';
 import * as T from "three";
 import { ConvexGeometry } from "three/addons/geometries/ConvexGeometry.js";
 

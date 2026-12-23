@@ -1,4 +1,4 @@
-import CUT_STANDARDS from './cut-standards.json' with {type: 'json'};
+import {CUT_STANDARDS} from './cut-standards.mjs';
 export const ATELIER_STYLES = ['aurora','orbit','lotus','shield','braid'];
 export const FASHION_STYLES = [
   "wave",
@@ -16,7 +16,7 @@ export const isDaily = s => DAILY_STYLES.includes(s.style);
 export const SQUARE_SHAPES = ['round','princess','asscher','cushion'];
 export const singleStone = s => ['band','eastwest','curvedoval','wavebezel'].includes(s.style) || isFashion(s);
 // Length / width of each cut, from the market reference table.
-export const CUT_RATIO = Object.fromEntries(Object.entries(CUT_STANDARDS).filter(([k]) => k[0] !== '_').map(([k, v]) => [k, Math.round(v.length / v.width * 100) / 100]));
+export const CUT_RATIO = Object.fromEntries(Object.entries(CUT_STANDARDS).map(([k, v]) => [k, Math.round(v.length / v.width * 100) / 100]));
 export const minCutRatio = shape => SQUARE_SHAPES.includes(shape) ? 1 : shape==='marquise' ? 1.5 : 1.1;
 export const maxStoneWidth = s => Math.min(s.style === 'openpair' ? 2.5 : 5, Math.floor(maxStoneLength(s)/Math.max(minCutRatio(s.shape),s.style==='alternating'&&s.dailyCount>1?minCutRatio(s.sideShape):1)*10+1e-8)/10);
 export const minStoneLength = s => Math.ceil(s.stoneWidth*minCutRatio(s.shape)*10-1e-8)/10;
