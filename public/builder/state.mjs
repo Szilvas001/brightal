@@ -57,7 +57,7 @@ export const OPTIONS = {
   style: [
     "solitaire",
     "hiddenhalo", "bezel", "tension",
-    "halo",
+    "halo", "pinkmarquise",
     "trilogy",
     "vintage",
     "pave",
@@ -290,6 +290,8 @@ export function normalize(input = {}) {
     s.coverage = "full";
   }
   if (s.style === "trilogy" && s.sideMode === "none") s.sideMode = "pair";
+  // The photo-calibrated design has a bespoke fixed stone layout; sizing and metal remain selectable.
+  if(s.style==='pinkmarquise') Object.assign(s,{shape:'marquise',gemTone:'blush',sideTone:'ice',sideShape:'round',setting:'claw',orientation:'north',prongs:6,width:2.3,thickness:1.6,carat:1.5,accents:'none',sideMode:'none',hiddenHalo:false,halo:'single',haloSize:1,headMetal:'match',profile:'round',height:1,sideMainGap:0,sideSpacing:0,alternateGems:false});
   return s;
 }
 export const isBand = (s) =>

@@ -1,4 +1,5 @@
 import * as T from "three";
+import {buildPinkMarquise,PINK_MARQUISE_STYLE} from "./pink-marquise.mjs";
 import {getKernel} from "./kernel.mjs";
 import { buildContemporary, MODERN_STYLES } from './contemporary.mjs';
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
@@ -23,6 +24,7 @@ const HIDDEN_RAIL = HIDDEN_STONE * .75 + .1;
  * Every metal mesh carries userData.role (and, where relevant, the stone it
  * holds and which rod ends must be embedded) for the geometry checker. */
 export function buildRing(s, environment) {
+  if(s.style===PINK_MARQUISE_STYLE)return buildPinkMarquise(s,environment,METAL_COLORS);
   if (MODERN_STYLES.includes(s.style)) return buildContemporary(s, environment, METAL_COLORS);
   const group = new T.Group(),
     gems = [],

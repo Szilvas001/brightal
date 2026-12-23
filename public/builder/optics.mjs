@@ -103,11 +103,11 @@ export function stoneScale(shape, carat) {
   const ref = CUT_STANDARDS[shape] || CUT_STANDARDS.round;
   return ref.width / 2 * 0.8 / outlineHalfWidth(shape) * Math.cbrt(carat);
 }
-export function gemGeometry(shape) {
+export function gemGeometry(shape, outlineFn=outline) {
   const points = [];
   const ring = (count, r, y, offset = 0) => {
     for (let i = 0; i < count; i++) {
-      const [x, z] = outline(shape, (2 * Math.PI * (i + offset)) / count);
+      const [x, z] = outlineFn(shape, (2 * Math.PI * (i + offset)) / count);
       points.push(new T.Vector3(x * r, y, z * r));
     }
   };
