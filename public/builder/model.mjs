@@ -2,8 +2,9 @@ import * as T from "three";
 import {getKernel} from "./kernel.mjs";
 import { buildContemporary, MODERN_STYLES } from './contemporary.mjs';
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
-import { outline, gemGeometry, gemstoneMaterial } from "./optics.mjs";
-import {CLEARANCE, GALLERY_Y, clearance, segmentClear, clawAngles, fitClaws, grainLayout, isMelee, postPath, rimHeight, ringFactor, rodRadius, symmetricRow} from './mounting.mjs';
+import {shapeSymmetry} from './design-rules.mjs';
+import {depthFactor, stoneScale, outline, gemGeometry, gemstoneMaterial } from "./optics.mjs";
+import {clawBases, CLEARANCE, GALLERY_Y, clearance, segmentClear, clawAngles, fitClaws, grainLayout, isMelee, postPath, rimHeight, ringFactor, rodRadius, symmetricRow} from './mounting.mjs';
 
 export const METAL_COLORS = {
   yellow14: 0xf2d69b,
@@ -57,7 +58,11 @@ export function buildRing(s, environment) {
   // The base under the culet is as thick as the claws that leave it. On a small
 // stone the claws are thick for its size, so the base sits lower: the claws
 // still run straight up along the pavilion instead of bowing around it.
-const headDrop = scale => Math.max(HEAD_DROP * scale, .88 * scale + 2.2 * rodRadius(scale) + .05);
+// The head is as deep as the cut's pavilion (reference depth of that cut).
+const headDrop = (scale, shape = 'round') => {
+  const extra = .7 * (depthFactor(shape) - 1);
+  return Math.max((HEAD_DROP + extra) * scale, (.88 + extra) * scale + 2.2 * rodRadius(scale) + .05);
+};
   const tag = (o, role, holds, extra) => {
     o.userData.role = role;
     if (holds) o.userData.holds = holds;
@@ -323,7 +328,7 @@ const headDrop = scale => Math.max(HEAD_DROP * scale, .88 * scale + 2.2 * rodRad
   // `drop` is how far below the girdle the head's base lies. A higher setting
   // is a taller head: its base stays in the shank and the claws grow longer
   // (never a bare neck between the head and the band).
-  const setting = (shape, scale, pos, tone, rotation = 0, hero = true, hiddenHalo = false, centre = false, drop = headDrop(scale)) => {
+  const setting = (shape, scale, pos, tone, rotation = 0, hero = true, hiddenHalo = false, centre = false, drop = headDrop(scale, shape)) => {
     const assembly = new T.Group();
     assembly.position.set(...pos);
     assembly.rotation.y = rotation;
@@ -358,17 +363,36 @@ const headDrop = scale => Math.max(HEAD_DROP * scale, .88 * scale + 2.2 * rodRad
     }
     const gallery = basket ? tag(loop(shape, galleryK * scale, galleryY * scale, railRadius, assembly), 'gallery', stone, {melee, host: hiddenHalo}) : null;
     const posts = [], legs = [];
-    let baseCount = 8, stem = null;
+    let baseCount = 8, baseAngles = null, stem = null;
     if (s.setting === "bezel" && centre) {
       // Classic bezel: a collar around the girdle with a narrow lip over the
       // crown, standing on the same base in the shank as a claw head. The
       // stone's seat is cut into the collar.
       const wall = Math.max(.62, .2 * scale), lip = Math.min(.3, .12 * scale), rimY = .06 * scale + .14;
-      const baseR = 1.6 * r, baseY = -drop;
-      stem = {y: baseY, radius: baseR * 1.2};
+      const baseR = Math.max(1.05 * r, Math.min(1.6 * r, (thick - .02) / 1.2)), baseY = -drop;
+      stem = {y: baseY, radius: Math.min(baseR * 1.2, Math.max(baseR, thick - .02))};
       const outer = (x, z) => scale + wall / Math.hypot(x, z), inner = (x, z) => scale - lip / Math.hypot(x, z);
       // The collar: a closed wall around the girdle, open above and below.
-      const low = -.3 * scale, mid = (x, z) => scale + (wall - lip) / 2 / Math.hypot(x, z), tube = scale < 1.1;
+      const low = -.3 * scale, mid = (x, z) => scale + (wall - lip) / 2 / Math.hypot(x, z);
+      const legPlans = [1, 3, 5, 7].map(i => i * Math.PI / 4).map(angle => {
+        const [x, z] = outline(shape, angle), l = Math.hypot(x, z), k = mid(x, z), spread = baseR * .16;
+        const foot = [x / l * spread, baseY, z / l * spread], end = [x * k, low + Math.max(.1 * scale, .3), z * k];
+        // The leg meets the collar clear of the stone (measured, not assumed: on
+        // a pointed cut a radial step is not the distance to the stone).
+        // Its end stays inside the wall: no thicker there than the wall carries.
+        const endR = Math.max(.335, Math.min(r * 1.1, (wall + lip) * .36));
+        // (The whole leg is measured with the thickness it has at each point, not only its end.)
+        const legFree = () => clearance(planes, end[0] / scale, end[1] / scale, end[2] / scale) * scale >= endR + CLEARANCE + .04
+          && [1, 2, 3, 4, 5, 6, 7].every(i => { const t = i / 8, p = foot.map((v, j) => (v + (end[j] - v) * t) / scale); return clearance(planes, p[0], p[1], p[2]) * scale >= endR + (baseR - endR) * Math.pow(1 - t, 1.4) + CLEARANCE + .012; });
+        for (let n = 0; n < 80 && !legFree(); n++) { end[0] += x / l * .01 * scale; end[2] += z / l * .01 * scale; }
+        const length = Math.hypot(end[0] - foot[0], end[1] - foot[1], end[2] - foot[2]), steps = Math.max(2, Math.ceil(length / (.35 * scale)));
+        const path = Array.from({length: steps + 1}, (_, i) => foot.map((v, j) => v + (end[j] - v) * i / steps));
+        // Where the stone (a deep step cut) pushes the leg's end out of the wall, the leg cannot be made.
+        const inside = Math.hypot(end[0], end[2]) + endR <= l * scale + wall - .02 && legFree();
+        return {path, radii: path.map((_, i) => endR + (baseR - endR) * Math.pow(1 - i / steps, 1.4)), inside};
+      });
+      // A small stone (girdle under ~3.5 mm), or one whose legs cannot stay in the wall, sits in a cone bezel.
+      const tube = scale < 1.4 || legPlans.some(p => !p.inside);
       // A true offset of the girdle outline: the wall has the same thickness
       // all round, flat sides stay flat and corners are rounded.
       const {CrossSection, Manifold} = getKernel(), owned = [], own = o => (owned.push(o), o);
@@ -382,21 +406,9 @@ const headDrop = scale => Math.max(HEAD_DROP * scale, .88 * scale + 2.2 * rodRad
       } finally { owned.reverse().forEach(o => o.delete()); }
       // …carried by four tapering legs that rise from the base in the shank,
       // like the claws of a claw head, and end inside the collar wall.
-      for (const angle of tube ? [] : [1, 3, 5, 7].map(i => i * Math.PI / 4)) {
-        const [x, z] = outline(shape, angle), l = Math.hypot(x, z), k = mid(x, z), spread = baseR * .16;
-        const foot = [x / l * spread, baseY, z / l * spread], end = [x * k, low + Math.max(.1 * scale, .3), z * k];
-        // The leg meets the collar clear of the stone (measured, not assumed: on
-        // a pointed cut a radial step is not the distance to the stone).
-        // Its end stays inside the wall: no thicker there than the wall carries.
-        const endR = Math.max(.335, Math.min(r * 1.1, (wall + lip) * .36));
-        // (The whole leg is measured with the thickness it has at each point, not only its end.)
-        const legFree = () => clearance(planes, end[0] / scale, end[1] / scale, end[2] / scale) * scale >= endR + CLEARANCE + .04
-          && [1, 2, 3, 4, 5, 6, 7].every(i => { const t = i / 8, p = foot.map((v, j) => (v + (end[j] - v) * t) / scale); return clearance(planes, p[0], p[1], p[2]) * scale >= endR + (baseR - endR) * Math.pow(1 - t, 1.4) + CLEARANCE + .012; });
-        for (let n = 0; n < 80 && !legFree(); n++) { end[0] += x / l * .01 * scale; end[2] += z / l * .01 * scale; }
-        const length = Math.hypot(end[0] - foot[0], end[1] - foot[1], end[2] - foot[2]), steps = Math.max(2, Math.ceil(length / (.35 * scale)));
-        const path = Array.from({length: steps + 1}, (_, i) => foot.map((v, j) => v + (end[j] - v) * i / steps));
-        tag(rod(path, path.map((_, i) => endR + (baseR - endR) * Math.pow(1 - i / steps, 1.4)), assembly, head), 'post', stone, {ends: [1, 1], melee});
-        legs.push(path);
+      for (const plan of tube ? [] : legPlans) {
+        tag(rod(plan.path, plan.radii, assembly, head), 'post', stone, {ends: [1, 1], melee});
+        legs.push(plan.path);
       }
       // What stands around the stone (halo rows, hidden-halo stones) keeps clear of the collar.
       for (let i = 0; i < 16; i++) {
@@ -421,7 +433,7 @@ const headDrop = scale => Math.max(HEAD_DROP * scale, .88 * scale + 2.2 * rodRad
       tag(loop(shape, (x, z) => scale - .9 * r / Math.hypot(x, z), tipHeight * scale, r, assembly), 'bezel', stone, {melee});
     } else if (!classicHead) {
       const fit = fitClaws(shape, scale, s.prongs, s.setting === "doubleclaw");
-      baseCount = fit.count;
+      baseCount = fit.count; baseAngles = clawBases(shape, fit.count);
       for (const angle of clawAngles(shape, scale, fit.count, fit.double, r)) {
         const post = postPath(shape, planes, angle, {scale, radius: r, galleryK: guideK});
         posts.push(post);
@@ -433,8 +445,10 @@ const headDrop = scale => Math.max(HEAD_DROP * scale, .88 * scale + 2.2 * rodRad
       // up outside the girdle and bends only its tip over the crown. The base
       // itself is joined to the shank after all assemblies are placed.
       const fit = fitClaws(shape, scale, s.prongs, s.setting === "doubleclaw");
-      baseCount = fit.count;
-      const baseR = 1.6 * r, stemR = baseR * 1.2, spread = baseR * .16; // the claws leave from inside the base, not beside it
+      baseCount = fit.count; baseAngles = clawBases(shape, fit.count);
+      // The base and its stem stay inside the shank's thickness, whatever the
+      // claw thickness (heavy claws of a large stone keep a base just wider than themselves).
+      const baseR = Math.max(1.05 * r, Math.min(1.6 * r, (thick - .02) / 1.2)), stemR = Math.min(baseR * 1.2, Math.max(baseR, thick - .02)), spread = baseR * .16; // the claws leave from inside the base, not beside it
       const baseY = -drop;
       stem = {y: baseY, radius: stemR};
       const wide = (baseR + CLEARANCE) / scale, free = p => clearance(planes, p.x / scale, p.y / scale, p.z / scale) * scale;
@@ -542,7 +556,7 @@ const headDrop = scale => Math.max(HEAD_DROP * scale, .88 * scale + 2.2 * rodRad
     }
     // Where the basket's posts stand (one angle per claw pair): anything else
     // that leaves the gallery starts there, clear of a hidden halo's stones.
-    const postAngles = Array.from({length: baseCount}, (_, i) => s.setting === "bezel" ? i * Math.PI / 4 : 2 * Math.PI * (i + .5) / baseCount);
+    const postAngles = s.setting === "bezel" ? Array.from({length: baseCount}, (_, i) => i * Math.PI / 4) : baseAngles || Array.from({length: baseCount}, (_, i) => 2 * Math.PI * (i + .5) / baseCount);
     const mount = {assembly, shape, scale, gallery, stone, galleryK, galleryY, radius: r, melee, posts, planes, postAngles, stem, legs};
     if (hiddenHalo) addHiddenHalo(mount);
     mountings.push(mount);
@@ -550,7 +564,7 @@ const headDrop = scale => Math.max(HEAD_DROP * scale, .88 * scale + 2.2 * rodRad
   };
   // Hidden halo: the gallery ring itself becomes a pavé rail. Stones face
   // outwards between the posts; no stone is placed where a post passes.
-  const addHiddenHalo = ({assembly, shape, scale, galleryK, galleryY, posts}) => {
+  const addHiddenHalo = ({assembly, shape, scale, galleryK, galleryY, posts, legs = []}) => {
     const y = galleryY * scale, k = galleryK * scale;
     const samples = Array.from({length: 512}, (_, i) => outline(shape, i / 512 * Math.PI * 2).map(v => v * k));
     const frame = (x, z) => {
@@ -563,12 +577,16 @@ const headDrop = scale => Math.max(HEAD_DROP * scale, .88 * scale + 2.2 * rodRad
       return {along, normal, anchor: [samples[best][0], y, samples[best][1]]};
     };
     const postSegments = posts.flatMap(p => p.points.slice(1).map((b, i) => new T.Line3(new T.Vector3(...p.points[i]), new T.Vector3(...b))));
+    const legSegments = legs.flatMap(path => path.slice(1).map((b, i) => new T.Line3(new T.Vector3(...(path[i].toArray ? path[i].toArray() : path[i])), new T.Vector3(...(b.toArray ? b.toArray() : b)))));
     const row = [], nearest = new T.Vector3();
     for (const [x, z] of symmetricRow(shape, k, HIDDEN_STONE * 2 + .1, 48)) {
       const {along, normal} = frame(x, z);
       const centre = new T.Vector3(x, y, z).addScaledVector(normal, HIDDEN_RAIL - .03);
       const reach = posts.length ? Math.min(...postSegments.map(line => line.closestPointToPoint(centre, true, nearest).distanceTo(centre))) : Infinity;
       if (reach < HIDDEN_STONE * 1.05 + Math.max(...posts.map(p => p.reach ?? rodRadius(scale))) + .04) continue;
+      // The legs of the head (thickest at the base: 1.6 claw radii) are kept clear too.
+      const legReach = legSegments.length ? Math.min(...legSegments.map(line => line.closestPointToPoint(centre, true, nearest).distanceTo(centre))) : Infinity;
+      if (legReach < HIDDEN_STONE * 1.05 + 1.6 * rodRadius(scale) + .04) continue;
       const o = gem("round", HIDDEN_STONE, centre.toArray(), s.sideTone, false, assembly);
       o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), normal);
       o.userData.melee = 'hidden';
@@ -578,34 +596,34 @@ const headDrop = scale => Math.max(HEAD_DROP * scale, .88 * scale + 2.2 * rodRad
     // anchored inside the rail, part-way towards the point straight behind it.
     if (row.length) for (const g of grains(row)) {
       const centre = frame(g.position[0], g.position[2]).anchor, behind = g.position.map((v, i) => v - g.axis[i] * (HIDDEN_RAIL - .03));
-      grain(centre.map((v, i) => v + (behind[i] - v) * .55), g, assembly, head, row[0].stone);
+      grain(centre.map((v, i) => v + (behind[i] - v) * .7), g, assembly, head, row[0].stone);
     }
   };
-  const size = 2.4 * Math.cbrt(s.carat),
+  const size = stoneScale(s.shape, s.carat),
     // The culet must clear the top of the ring body, whatever the stone size.
     // A claw head stands on its base: the base sits in the top of the shank.
-    top = radius + thick * .5 + headDrop(size) + (s.accents !== 'none' ? s.accentSize * .14 + .2 : 0) + s.height * 0.45;
+    top = radius + thick * .5 + headDrop(size, s.shape) + (s.accents !== 'none' ? s.accentSize * .14 + .2 : 0) + s.height * 0.45;
   const rotation = s.orientation === "east" ? Math.PI / 2 : 0;
   const extentOf = object => { object.updateWorldMatrix(true, true); return new T.Box3().setFromObject(object); };
   if (s.style === "duet") {
-    const other = 2.4 * Math.cbrt(s.sideCarat),
+    const other = stoneScale(s.sideShape, s.sideCarat),
       gap = (size + other) * 0.54;
     // Both stones stand on the band like a single centre stone would: each
     // head points away from the ring's axis, its base in the shank. They are
     // turned apart along the band just far enough to clear each other.
-    const lift = top - headDrop(size) - radius - thick * .5, rise = s.height * .45;
-    const first = setting(s.shape, size, [0, 0, 0.65], s.gemTone, rotation - 0.23, true, s.hiddenHalo, true, headDrop(size) + rise);
-    const second = setting(s.sideShape, other, [0, 0, -0.65], s.sideTone, 0.3, true, s.hiddenHalo, true, headDrop(other) + rise);
+    const lift = top - headDrop(size, s.shape) - radius - thick * .5, rise = s.height * .45;
+    const first = setting(s.shape, size, [0, 0, 0.65], s.gemTone, rotation - 0.23, true, s.hiddenHalo, true, headDrop(size, s.shape) + rise);
+    const second = setting(s.sideShape, other, [0, 0, -0.65], s.sideTone, 0.3, true, s.hiddenHalo, true, headDrop(other, s.sideShape) + rise);
     // (The base follows the band; the head leans only half as far, so the two stones stay close.)
     const stand = (object, angle, drop) => { const b = radius + thick * .5 + lift - rise, tilt = angle * .45; object.rotation.z = -tilt; object.position.x = Math.sin(angle) * b + Math.sin(tilt) * drop; object.position.y = Math.cos(angle) * b + Math.cos(tilt) * drop; };
-    const d1 = radius + thick * .5 + headDrop(size), d2 = radius + thick * .5 + headDrop(other);
+    const d1 = radius + thick * .5 + headDrop(size, s.shape), d2 = radius + thick * .5 + headDrop(other, s.sideShape);
     for (let spread = 0; spread < 1.2; spread += .01) {
-      stand(first, -(Math.asin(Math.min(.9, gap / d1)) * .5 + spread), headDrop(size) + rise);
-      stand(second, Math.asin(Math.min(.9, gap / d2)) * .5 + spread, headDrop(other) + rise);
+      stand(first, -(Math.asin(Math.min(.9, gap / d1)) * .5 + spread), headDrop(size, s.shape) + rise);
+      stand(second, Math.asin(Math.min(.9, gap / d2)) * .5 + spread, headDrop(other, s.sideShape) + rise);
       if (extentOf(second).min.x - extentOf(first).max.x >= .12 + (s.sideMainGap || 0) * .8) break;
     }
   } else {
-    const main = setting(s.shape, size, [0, top, 0], s.gemTone, rotation, true, s.hiddenHalo, true, headDrop(size) + s.height * .45);
+    const main = setting(s.shape, size, [0, top, 0], s.gemTone, rotation, true, s.hiddenHalo, true, headDrop(size, s.shape) + s.height * .45);
     const mainMount = mountings[0];
     if (["halo", "vintage"].includes(s.style)) {
       const haloR = s.haloSize * 0.4, r = mainMount.radius * 1.25; // the tapered claw is thicker below its tip
@@ -676,7 +694,7 @@ const headDrop = scale => Math.max(HEAD_DROP * scale, .88 * scale + 2.2 * rodRad
       for (const g of layout) grain([g.position[0], -depth / 2, g.position[2]], g, main, head, row[0].stone);
     }
     if (s.sideMode !== "none") {
-      const scale = 2.4 * Math.cbrt(s.sideCarat);
+      const scale = stoneScale(s.sideShape, s.sideCarat);
       const mainBox = extentOf(main), mainExtent = Math.max(Math.abs(mainBox.min.x), Math.abs(mainBox.max.x));
       // A side stone stands on the band like the centre stone does: its head
       // points away from the ring's axis and its base sits in the shank, so the
@@ -692,6 +710,11 @@ const headDrop = scale => Math.max(HEAD_DROP * scale, .88 * scale + 2.2 * rodRad
         object.rotation.z = -angle;
         object.position.x = Math.sin(angle) * d; object.position.y = Math.cos(angle) * d;
       };
+      // When the centre head is mirror-symmetric across the band, the second
+      // side stone takes exactly the mirrored place of the first (sampled
+      // distances alone would leave the two a hair apart).
+      const mirroredHead = shapeSymmetry(s.shape)[s.orientation === 'east' ? 'z' : 'x'] && s.style !== 'duet';
+      let firstAt = null;
       for (const sign of [-1, 1]) {
         // Neighbouring heads are placed by their measured extents, so the
         // claws of one stone never run through the stone beside it.
@@ -704,7 +727,7 @@ const headDrop = scale => Math.max(HEAD_DROP * scale, .88 * scale + 2.2 * rodRad
         // Its head is no taller than a centre head of its size: the base stands
         // on the band close beside the centre head's base, and the head leans
         // outwards from there, so the two heads open like a fan.
-        const tilt = .56, sideDrop = headDrop(scale);
+        const tilt = .56, sideDrop = headDrop(scale, s.sideShape);
         const side = setting(s.sideShape, scale, [0, 0, 0], s.sideTone, 0, true, false, true, sideDrop);
         side.rotation.z = -sign * tilt;
         // It stands as close as the metal allows: the true distance between the
@@ -730,14 +753,18 @@ const headDrop = scale => Math.max(HEAD_DROP * scale, .88 * scale + 2.2 * rodRad
         // used to stand; from there it moves in a little, a fifth of the gap
         // between the two heads (never closer than 0.25 mm of metal).
         let sideAt = .1;
-        for (let at = .1; at < 1.4; at += .01) {
-          sideAt = at; put(at);
-          const box = extentOf(side);
-          if (inward(box) >= mainReach(box.max.y + .05) + .06) break;
+        if (mirroredHead && firstAt !== null) { sideAt = firstAt; put(sideAt); }
+        else {
+          for (let at = .1; at < 1.4; at += .01) {
+            sideAt = at; put(at);
+            const box = extentOf(side);
+            if (inward(box) >= mainReach(box.max.y + .05) + .06) break;
+          }
+          const wanted = Math.max(.2, gapTo() * .8) + (s.sideMainGap || 0) * 0.8;
+          if (wanted > gapTo()) for (let at = sideAt; at < 1.4; at += .002) { put(at); sideAt = at; if (gapTo() >= wanted) break; }
+          else for (let at = sideAt - .002; at > .1; at -= .002) { put(at); if (gapTo() < wanted) { put(at + .002); sideAt = at + .002; break; } sideAt = at; }
+          firstAt = sideAt;
         }
-        const wanted = Math.max(.2, gapTo() * .8) + (s.sideMainGap || 0) * 0.8;
-        if (wanted > gapTo()) for (let at = sideAt; at < 1.4; at += .002) { put(at); sideAt = at; if (gapTo() >= wanted) break; }
-        else for (let at = sideAt - .002; at > .1; at -= .002) { put(at); if (gapTo() < wanted) { put(at + .002); break; } sideAt = at; }
         const sideAngle = Math.atan2(Math.abs(side.position.x) + scale, side.position.y);
         const sideBox = extentOf(side);
         // Companions are measured in the side stone's own frame (its head is

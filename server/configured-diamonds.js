@@ -10,10 +10,10 @@ function catalogue(q={}){
  const result=[];
  for(const [si,shape]of shapes.entries())for(const [i,carat]of weights.entries()){
   const c=S.combination({shape,carat,color:q.color||D.COLORS[(si+i)%7],clarity:q.clarity||D.CLARITIES[(si+i)%6],cut:q.cut||'Excellent',polish:q.polish||'Excellent',symmetry:q.symmetry||'Excellent',fluorescence:q.fluorescence||'None'});
-  const estimate=S.estimate(c,data),ref=P.canonical(c),scale=Math.cbrt(carat);
+  const estimate=S.estimate(c,data),ref=P.canonical(c),size=D.dimensions(shape,carat);
   result.push({id:'configured-'+Object.values(c).join('-').replaceAll(' ','_'),...c,
-   length:Number((ref.length*scale).toFixed(2)),width:Number((ref.width*scale).toFixed(2)),height:Number((ref.height*scale).toFixed(2)),
-   ratio:Number((ref.length/ref.width).toFixed(3)),depth:ref.depth,table:ref.table,
+   length:size.length,width:size.width,height:size.height,
+   ratio:Number((size.length/size.width).toFixed(3)),depth:size.depth,table:size.table,
    price:estimate.retailGrossHuf,currency:'HUF',estimated:true,requestable:true,purchasable:Number.isSafeInteger(estimate.retailGrossHuf)&&estimate.retailGrossHuf>0,
    illustrative:true,fulfilment:'sourced',certificate:null,demo:false,previewUrl:'/api/diamonds/preview/'+P.key(ref)+'.webp',
    priceNote:'Egyedileg beszerzendő kő; a tanúsítvány a beszerzéskor válik elérhetővé.',dimensionsEstimated:true});

@@ -1,3 +1,4 @@
+import CUT_STANDARDS from './cut-standards.json' with {type: 'json'};
 import * as T from "three";
 import { ConvexGeometry } from "three/addons/geometries/ConvexGeometry.js";
 
@@ -47,17 +48,20 @@ export const GEM_TONES = {
 };
 
 // Outline is also used to place prongs and metal seats around the actual cut.
+// Outline proportions follow the market reference (cut-standards.json):
+// length / width of an ideal 1 ct stone of each cut.
+const PEAR_X = 0.880, RADIANT_Z = 1.125, EMERALD_H = 1.4;
 export function outline(shape, a) {
   let x = Math.cos(a),
     z = Math.sin(a);
   if(shape==='heart') {x=Math.sin(a)**3;z=(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/16;}
   if (shape === "oval") z *= 1.35;
   if (shape === "marquise") {
-    x = Math.sign(x) * 0.78 * (1 - Math.abs(z)**1.5);
+    x = Math.sign(x) * 0.825 * (1 - Math.abs(z)**1.5);
     z *= 1.65;
   }
   if (shape === "pear") {
-    x *= 0.82 * (1 - 0.3 * z);
+    x *= PEAR_X * (1 - 0.3 * z);
     z *= 1.42;
   }
   if (["princess", "cushion", "radiant"].includes(shape)) {
@@ -66,11 +70,11 @@ export function outline(shape, a) {
     z =
       Math.sign(z) *
       Math.pow(Math.abs(z), power) *
-      (shape === "radiant" ? 1.25 : 0.9);
+      (shape === "radiant" ? RADIANT_Z : 0.9);
   }
   if (shape === "emerald" || shape === "asscher") {
     // Intersect the radial ray with a clipped rectangle (a true octagon).
-    const height = shape === "emerald" ? 1.32 : 1;
+    const height = shape === "emerald" ? EMERALD_H : 1;
     const t = Math.min(
       1 / Math.max(Math.abs(x), 0.0001),
       height / Math.max(Math.abs(z), 0.0001),
@@ -82,6 +86,23 @@ export function outline(shape, a) {
   return [x, z];
 }
 
+const halfWidthCache = new Map();
+// Half-width of the unit outline (its x extent).
+export function outlineHalfWidth(shape) {
+  if (!halfWidthCache.has(shape)) halfWidthCache.set(shape, Math.max(...Array.from({length: 720}, (_, i) => Math.abs(outline(shape, i / 720 * Math.PI * 2)[0]))));
+  return halfWidthCache.get(shape);
+}
+// The unit cut is 1.05 tall (crown .35 over the girdle, culet .70 under it).
+export function depthFactor(shape) {
+  const ref = CUT_STANDARDS[shape] || CUT_STANDARDS.round;
+  return ref.depth / ref.width * 2 * outlineHalfWidth(shape) / 1.05;
+}
+// Outline scale (scene units) that gives the reference girdle width of the
+// cut at this weight: width = width(1 ct) x cube root of the carat weight.
+export function stoneScale(shape, carat) {
+  const ref = CUT_STANDARDS[shape] || CUT_STANDARDS.round;
+  return ref.width / 2 * 0.8 / outlineHalfWidth(shape) * Math.cbrt(carat);
+}
 export function gemGeometry(shape) {
   const points = [];
   const ring = (count, r, y, offset = 0) => {
@@ -91,7 +112,7 @@ export function gemGeometry(shape) {
     }
   };
   if (shape === "emerald" || shape === "asscher") {
-    const h = shape === "emerald" ? 1.32 : 1;
+    const h = shape === "emerald" ? EMERALD_H : 1;
     const oct = [
       [-0.72, -h],
       [0.72, -h],
@@ -121,12 +142,15 @@ export function gemGeometry(shape) {
     ring(8, 0.53, -0.4, 0.5);
     ring(8, 0.015, -0.7);
   }
+  // Crown and pavilion follow the reference depth of the cut (depth % of width).
+  const k = depthFactor(shape);
+  for (const p of points) p.y *= k;
   let geometry = new ConvexGeometry(points);
   if(shape==='heart') {
     geometry.dispose();const xyz=[],idx=[],n=16;
-    for(const [r,y] of [[.5,.35],[1,.018],[1,-.018],[.01,-.7]])for(let i=0;i<n;i++){const [x,z]=outline(shape,2*Math.PI*i/n);xyz.push(x*r,y,z*r);}
+    for(const [r,y] of [[.5,.35],[1,.018],[1,-.018],[.01,-.7]])for(let i=0;i<n;i++){const [x,z]=outline(shape,2*Math.PI*i/n);xyz.push(x*r,y*k,z*r);}
     for(let row=0;row<3;row++)for(let i=0;i<n;i++){const a=row*n+i,b=row*n+(i+1)%n,c=(row+1)*n+i,d=(row+1)*n+(i+1)%n;idx.push(a,c,b,b,c,d);}
-    xyz.push(0,.35,0,0,-.7,0);for(let i=0;i<n;i++){idx.push(64,i,(i+1)%n);idx.push(65,48+(i+1)%n,48+i);}
+    xyz.push(0,.35*k,0,0,-.7*k,0);for(let i=0;i<n;i++){idx.push(64,i,(i+1)%n);idx.push(65,48+(i+1)%n,48+i);}
     const base=new T.BufferGeometry();base.setAttribute('position',new T.Float32BufferAttribute(xyz,3));base.setIndex(idx);geometry=base.toNonIndexed();base.dispose();geometry.computeVertexNormals();
   }
   const pos = geometry.attributes.position,

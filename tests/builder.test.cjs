@@ -106,8 +106,11 @@ test("advanced compatibility constraints and legacy hidden halos", async () => {
   assert.equal(normalize({ style: "trilogy" }).sideMode, "pair");
   assert.equal(normalize({ sideCarat: 0.35 }).sideCarat, 0.35);
   assert.equal(normalize({ sideCarat: 999 }).sideCarat, 1.5);
-  const narrow = normalize({ width: 1.6, accentRows: 2, accentSize: 2 });
-  assert.ok(narrow.accentSize * (narrow.accentRows + 0.4) <= narrow.width);
+  // Two rows keep 0.35 mm of metal at each edge and 0.15 mm between the rows.
+  const narrow = normalize({ width: 1.6, accents: 'pave', accentRows: 2, accentSize: 2 });
+  assert.ok(narrow.width >= 2.1 && narrow.accentSize * 2 + 0.85 <= narrow.width + 1e-9);
+  const single = normalize({ width: 1.6, accents: 'pave', accentSize: 2 });
+  assert.ok(single.width >= 1.8 && single.accentSize + 0.7 <= single.width + 1e-9);
 });
 test("all styles and side layouts build finite renderable models", async () => {
   const { buildRing } = await import("../public/builder/model.mjs");

@@ -1,0 +1,13 @@
+{
+  "_comment": "Market reference for an ideal-cut 1.00 ct stone, in mm (length x width x depth), with table %. Other weights scale with the cube root of the carat weight. One table for the ring designer, the CAD sheet and the diamond list.",
+  "round":    {"length": 6.45, "width": 6.45, "depth": 3.98, "table": 57},
+  "oval":     {"length": 7.70, "width": 5.70, "depth": 3.50, "table": 58},
+  "cushion":  {"length": 5.80, "width": 5.80, "depth": 3.90, "table": 62},
+  "emerald":  {"length": 7.00, "width": 5.00, "depth": 3.25, "table": 65},
+  "pear":     {"length": 8.50, "width": 5.50, "depth": 3.30, "table": 58},
+  "princess": {"length": 5.50, "width": 5.50, "depth": 3.90, "table": 70},
+  "marquise": {"length": 10.00, "width": 5.00, "depth": 3.00, "table": 58},
+  "radiant":  {"length": 6.60, "width": 5.30, "depth": 3.60, "table": 66},
+  "asscher":  {"length": 5.50, "width": 5.50, "depth": 3.60, "table": 65},
+  "heart":    {"length": 6.50, "width": 6.50, "depth": 3.90, "table": 58}
+}

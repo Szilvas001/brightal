@@ -1,3 +1,4 @@
+import CUT_STANDARDS from './cut-standards.json' with {type: 'json'};
 export const ATELIER_STYLES = ['aurora','orbit','lotus','shield','braid'];
 export const FASHION_STYLES = [
   "wave",
@@ -14,7 +15,8 @@ export const DAILY_STYLES = ['bezelrow','scatter','chevron','ribbon','graduated'
 export const isDaily = s => DAILY_STYLES.includes(s.style);
 export const SQUARE_SHAPES = ['round','princess','asscher','cushion'];
 export const singleStone = s => ['band','eastwest','curvedoval','wavebezel'].includes(s.style) || isFashion(s);
-export const CUT_RATIO = {round:1, oval:1.35, cushion:1, emerald:1.32, pear:1.5, princess:1, marquise:1.8, radiant:1.4, asscher:1};
+// Length / width of each cut, from the market reference table.
+export const CUT_RATIO = Object.fromEntries(Object.entries(CUT_STANDARDS).filter(([k]) => k[0] !== '_').map(([k, v]) => [k, Math.round(v.length / v.width * 100) / 100]));
 export const minCutRatio = shape => SQUARE_SHAPES.includes(shape) ? 1 : shape==='marquise' ? 1.5 : 1.1;
 export const maxStoneWidth = s => Math.min(s.style === 'openpair' ? 2.5 : 5, Math.floor(maxStoneLength(s)/Math.max(minCutRatio(s.shape),s.style==='alternating'&&s.dailyCount>1?minCutRatio(s.sideShape):1)*10+1e-8)/10);
 export const minStoneLength = s => Math.ceil(s.stoneWidth*minCutRatio(s.shape)*10-1e-8)/10;
@@ -37,7 +39,13 @@ export const maxStoneLength = s => s.style === 'openpair' ? 3 : 6;
 export const maxStoneDepth = s => Math.min(s.style === 'openpair' ? 1.5 : 3.5, Math.floor(s.stoneWidth*.75*10+1e-8)/10);
 export const minBandThickness = s => Math.ceil(Math.max(1.4,s.stoneDepth*.72+.8)*10-1e-8)/10;
 export const minBandWidth = s => Math.ceil(Math.max(1.6,(s.orientation==='east'?s.stoneWidth:longestStone(s))+2*s.bezelWall+.6,s.style==='stack'?s.layers*1.25+(s.layers-1)*s.gap:0)*10-1e-8)/10;
-export const maxAccentSize = s => Math.floor(Math.min(2,s.width*(['split','tension'].includes(s.style)?.55:1)/(s.accentRows+.4))*10+1e-8)/10;
+// Pavé and channel stones keep at least 0.35 mm of metal on each side of a
+// row (and 0.15 mm between two rows), the usual bench minimum.
+const railWidth = s => ['split','tension'].includes(s.style) ? Math.max(s.width*.55, 1.06) : s.width;
+export const maxAccentSize = s => Math.floor(Math.min(2, s.accentRows === 2 ? (railWidth(s)-.85)/2 : railWidth(s)-.7)*10+1e-8)/10;
+// Narrowest classic band: 1.6 mm plain; with a row of stones 1.8 mm (two rows
+// 2.1 mm); a split shank's rails need 2.4 mm in all to carry stones.
+export const minClassicWidth = s => s.accents === 'none' ? 1.6 : ['split','tension'].includes(s.style) ? 2.4 : s.accentRows === 2 ? 2.1 : 1.8;
 export const isModern = s => isDaily(s) || isFashion(s) || ['band','eternity'].includes(s.style);
 export function maxDailyStones(s) {
   if(singleStone(s)) return 1;
@@ -180,7 +188,7 @@ export const DEFAULT = Object.freeze({
   stoneWidth: 2.6,
   stoneDepth: 1.6,
   thickness: 1.6,
-  bezelWall: .45,
+  bezelWall: .5,
   fashionStone: true,
   motifDepth: .5,
   motifOffset: 0,
@@ -218,7 +226,7 @@ export function normalize(input = {}) {
     ['stoneWidth',1.5,5,.1],
     ['stoneDepth',1,3.5,.1],
     ['thickness',1.4,3.4,.1],
-    ['bezelWall',.35,.7,.05],
+    ['bezelWall',.5,.7,.05],
     ['motifDepth',0,1.2,.1],
     ['motifOffset',-1,1,.1],
     ['edgeSoftness',.35,1.2,.05],
@@ -232,9 +240,12 @@ export function normalize(input = {}) {
   s.prongs = [4, 6, 8].includes(Number(input.prongs))
     ? Number(input.prongs)
     : 4;
+  // A marquise is held by at least six claws (one on each point).
+  if (s.shape === "marquise" && s.prongs === 4) s.prongs = 6;
   s.accentRows = Number(input.accentRows) === 2 ? 2 : 1;
   if(s.style==='split'||s.style==='tension'&&s.width<2.7) s.accentRows=1;
-  s.accentSize = Math.min(s.accentSize,maxAccentSize(s));
+  if (!isModern(s)) s.width = Math.max(s.width, minClassicWidth(s));
+  s.accentSize = Math.max(.6, Math.min(s.accentSize,maxAccentSize(s)));
   s.hiddenHalo =
     (input.hiddenHalo === true || input.accents === "hidden") && !isBand(s);
   s.engraving =

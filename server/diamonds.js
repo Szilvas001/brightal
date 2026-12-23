@@ -1,4 +1,5 @@
 'use strict';
+const CUTS=require('../public/builder/cut-standards.json');
 const fs=require('node:fs');
 const path=require('node:path');
 const SHAPES=['round','oval','pear','emerald','radiant','cushion','princess','marquise','asscher','heart'];
@@ -34,7 +35,9 @@ function validate(rows){
    return {id:x.id,shape:x.shape,color:x.color,clarity:x.clarity,cut:x.cut,polish:x.polish,symmetry:x.symmetry,fluorescence:x.fluorescence,carat:x.carat,referencePrice:demo?null:String(x.referencePrice),priceCheckedAt:x.priceCheckedAt||null,referenceSource:['dipen','noordia'].includes(x.referenceSource)?x.referenceSource:null,referenceVatIncluded:x.referenceVatIncluded===true,sourceStatus:demo?'development':(x.sourceStatus==='verified'?'verified':'unverified'),currency:'HUF',length:x.length,width:x.width,height:x.height,depth:x.depth,table:x.table,ratio:Number((x.length/x.width).toFixed(3)),demo,certificate,available:x.available!==false,sourceReference:demo?'development':x.sourceReference,importedAt:new Date().toISOString()};
  });
 }
-function sample(){return SHAPES.map((shape,i)=>({id:'demo-'+shape,shape,color:COLORS[i%7],clarity:CLARITIES[i%8],carat:Number((.7+i*.23).toFixed(2)),currency:'HUF',length:({round:6,oval:8,pear:8.5,emerald:8,radiant:7.8,cushion:6.5,princess:6,marquise:10,asscher:6.5,heart:6.5})[shape],width:6,height:3.8,depth:66.7,table:58,cut:'Excellent',polish:'Excellent',symmetry:'Excellent',fluorescence:'None',demo:true,available:true}));}
+// Ideal-cut dimensions of a stone of this weight, from the market reference table.
+function dimensions(shape,carat){const r=CUTS[shape],k=Math.cbrt(carat);return {length:Number((r.length*k).toFixed(2)),width:Number((r.width*k).toFixed(2)),height:Number((r.depth*k).toFixed(2)),depth:Number((r.depth/r.width*100).toFixed(1)),table:r.table};}
+function sample(){return SHAPES.map((shape,i)=>({id:'demo-'+shape,shape,color:COLORS[i%7],clarity:CLARITIES[i%8],carat:Number((.7+i*.23).toFixed(2)),currency:'HUF',...dimensions(shape,.7+i*.23),cut:'Excellent',polish:'Excellent',symmetry:'Excellent',fluorescence:'None',demo:true,available:true}));}
 let cached,stamp;
 function catalogue(){
  const next=fs.existsSync(FILE)?fs.statSync(FILE).mtimeMs:0;
@@ -56,4 +59,4 @@ function filter(rows,q){return rows.filter(x=>{
 });}
 function save(clean){fs.mkdirSync(path.dirname(FILE),{recursive:true});fs.writeFileSync(FILE+'.tmp',JSON.stringify(clean));fs.renameSync(FILE+'.tmp',FILE);stamp=null;cached=null;return clean.length;}
 function importCatalogue(rows){return save(validate(rows));}
-module.exports={save,catalogue,publicStone,filter,importCatalogue,validate,price,sample,SHAPES,COLORS,CLARITIES,GRADES,FLUORESCENCE};
+module.exports={dimensions,save,catalogue,publicStone,filter,importCatalogue,validate,price,sample,SHAPES,COLORS,CLARITIES,GRADES,FLUORESCENCE};

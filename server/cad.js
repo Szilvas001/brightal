@@ -1,16 +1,17 @@
 'use strict';
+const CUTS=require('../public/builder/cut-standards.json');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),{spawn}=require('node:child_process');
 const ROOT=process.env.CAD_DATA_DIR||path.join(__dirname,'../data/cad');
 const PYTHON=process.env.CAD_PYTHON||path.join(__dirname,'../.venv-cad',process.platform==='win32'?'Scripts/python.exe':'bin/python');
 const STYLES=['solitaire','cathedral','bezel','band','eastwest','contour','split','trilogy','duet','curvedoval','wavebezel','openpair'];
-const limits={innerDiameter:[14,24],width:[1.8,8],thickness:[1.2,3.5],stoneLength:[1,10],stoneWidth:[1,8],stoneDepth:[.6,6],bezelWall:[.6,1.5],prongDiameter:[.7,1.5],prongCount:[4,8],prongRotation:[0,360],underOpening:[.3,3],settingHeight:[2.5,10],sideSize:[1,4],sideCount:[0,7],minimumWall:[.5,1],allowance:[0,.3],tolerance:[.01,.15],sculpt:[0,2.5],gap:[1,4]};
+const limits={innerDiameter:[14,24],width:[1.6,10],thickness:[1.2,3.5],stoneLength:[1,18],stoneWidth:[1,12],stoneDepth:[.6,8],bezelWall:[.6,1.5],prongDiameter:[.7,1.5],prongCount:[4,8],prongRotation:[0,360],underOpening:[.3,3],settingHeight:[2.5,10],sideSize:[1,4],sideCount:[0,7],minimumWall:[.5,1],allowance:[0,.3],tolerance:[.01,.15],sculpt:[0,2.5],gap:[1,4]};
 async function parameters(config,overrides={}){
  const {normalize}=await import('../public/builder/state.mjs');const s=normalize(config);
  if(!STYLES.includes(s.style))throw Error('CAD_STYLE_NOT_SUPPORTED');
  if(s.sideMainGap||s.sideSpacing)throw Error('CAD_CUSTOM_SPACING_REQUIRES_MESH');
  const modern=['band','eastwest','contour','curvedoval','wavebezel','openpair'].includes(s.style);
- const side=Number(s.sideCarat||.15),dim=6.5*Math.cbrt(s.carat||1);
- const defaults={style:s.style,innerDiameter:s.size/Math.PI,width:s.width,thickness:s.thickness,profile:s.profile,setting:modern?'bezel':s.setting==='bezel'?'bezel':'claw',shape:s.shape,orientation:s.orientation,stoneLength:modern?s.stoneLength:dim*(s.shape==='oval'?1.3:1),stoneWidth:modern?s.stoneWidth:dim,stoneDepth:modern?s.stoneDepth:dim*.6,bezelWall:Math.max(.6,s.bezelWall||.7),prongDiameter:1,prongCount:4,prongRotation:45,underOpening:.8,settingHeight:6.8,sideSize:Math.min(4,6.5*Math.cbrt(side)),sideCount:s.style==='contour'?5:0,minimumWall:.6,allowance:0,tolerance:.05,sculpt:s.sculpt||1,gap:2};
+ const side=Number(s.sideCarat||.15),ref=CUTS[s.shape]||CUTS.round,k=Math.cbrt(s.carat||1);
+ const defaults={style:s.style,innerDiameter:s.size/Math.PI,width:s.width,thickness:s.thickness,profile:s.profile,setting:modern?'bezel':s.setting==='bezel'?'bezel':'claw',shape:s.shape,orientation:s.orientation,stoneLength:modern?s.stoneLength:ref.length*k,stoneWidth:modern?s.stoneWidth:ref.width*k,stoneDepth:modern?s.stoneDepth:ref.depth*k,bezelWall:Math.max(.6,s.bezelWall||.7),prongDiameter:Number(Math.min(1.45,Math.max(.8,.95*k)).toFixed(2)),prongCount:s.shape==='marquise'?Math.max(6,s.prongs||6):s.shape==='pear'?(s.prongs===4||!s.prongs?5:s.prongs):(s.prongs||4),prongRotation:45,underOpening:.8,settingHeight:6.8,sideSize:Math.min(4,6.5*Math.cbrt(side)),sideCount:s.style==='contour'?5:0,minimumWall:.6,allowance:0,tolerance:.05,sculpt:s.sculpt||1,gap:2};
  const p={...defaults};
  for(const key of Object.keys(overrides)){
   if(!Object.hasOwn(defaults,key))throw Error('UNKNOWN_CAD_PARAMETER');p[key]=overrides[key];

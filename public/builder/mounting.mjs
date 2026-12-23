@@ -33,7 +33,9 @@ export const isMelee = scale => 2 * scale / SCENE < LIMITS.meleeMaxDiameterMm;
 // Rod radius (scene units) for the claws, posts and rings of one stone.
 export function rodRadius(scale) {
   const floor = (isMelee(scale) ? LIMITS.meleeRodDiameterMm : LIMITS.structuralRodDiameterMm) / 2 * SCENE;
-  return isMelee(scale) ? Math.min(.26, Math.max(floor + .01, .17 * scale)) : Math.min(.44, Math.max(floor + .005, .085 * scale));
+  // Claws of a centre stone thicken with its weight, as at the bench:
+  // about 0.95 mm x cube root of the carat weight (0.8 mm floor, 1.45 mm cap).
+  return isMelee(scale) ? Math.min(.26, Math.max(floor + .01, .17 * scale)) : Math.min(.58, Math.max(floor + .005, .147 * scale));
 }
 export function perimeter(shape) {
   let length = 0, previous = outline(shape, 0);
@@ -45,9 +47,9 @@ export function perimeter(shape) {
 // from double to single claws.
 export function fitClaws(shape, scale, requested, double) {
   const r = rodRadius(scale), room = .62 * perimeter(shape) * scale;
-  const options = [8, 6, 4].filter(n => n <= requested);
-  if (double) for (const count of options) if (count * (4 * r + .12) <= room) return {count, double: true};
-  for (const count of options) if (count * 2 * r <= room) return {count, double: false};
+  const options = [8, 6, 4].filter(n => n <= requested), claws = count => clawBases(shape, count).length;
+  if (double) for (const count of options) if (claws(count) * (4 * r + .12) <= room) return {count, double: true};
+  for (const count of options) if (claws(count) * 2 * r <= room) return {count, double: false};
   return {count: 4, double: false};
 }
 // Smallest outline factor k >= kMin for which a wire of the given radius at
@@ -104,14 +106,26 @@ export function postPath(shape, planes, angle, {scale, radius, galleryK, tipHeig
 }
 // Angles of the claws around a cut: equal steps of the outline parameter,
 // placed so the set is mirrored across both axes of the stone.
+// Claw positions round the cut (outline angles). Pointed cuts always have a
+// claw on each point, as at the bench: a marquise has at least six claws (the
+// two points and four on the sides), a pear at least five (the point and four).
+const D = Math.PI / 180;
+const POINTED = {
+  marquise: {4: [90, 270, 30, 150, 210, 330], 6: [90, 270, 30, 150, 210, 330], 8: [90, 270, 0, 45, 135, 180, 225, 315]},
+  pear: {4: [90, 20, 160, 235, 305], 6: [90, 20, 160, 215, 270, 325], 8: [90, 40, 140, 0, 180, 225, 270, 315]},
+};
+export function clawBases(shape, count) {
+  const table = POINTED[shape]?.[count];
+  return table ? table.map(a => a * D).sort((p, q) => p - q) : Array.from({length: count}, (_, i) => 2 * Math.PI * (i + .5) / count);
+}
 export function clawAngles(shape, scale, count, double, radius) {
   const angles = [];
-  for (let i = 0; i < count; i++) {
-    const a = 2 * Math.PI * (i + .5) / count;
+  for (const a of clawBases(shape, count)) {
     if (!double) { angles.push(a); continue; }
     const before = outline(shape, a - .001), after = outline(shape, a + .001);
     const tangent = Math.hypot(after[0] - before[0], after[1] - before[1]) / .002;
-    const pair = Math.min(Math.PI / count * .45, (radius + .09) / (scale * tangent)); // the two tips lean towards each other: room for both
+    const n = clawBases(shape, count).length;
+    const pair = Math.min(Math.PI / n * .45, (radius + .09) / (scale * tangent)); // the two tips lean towards each other: room for both
     angles.push(a - pair, a + pair);
   }
   return angles;

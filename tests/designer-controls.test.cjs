@@ -7,7 +7,7 @@ const ticks=(min,max,step)=>Array.from({length:Math.floor((max-min)/step+1e-7)+1
 function ranges(s,A){const {isModern,isFashion,ATELIER_STYLES,SQUARE_SHAPES,modernLayout}=A;
  const r={size:ticks(44,72,1),width:ticks(isModern(s)?A.minBandWidth(s):1.6,isModern(s)?10:5,.1),thickness:ticks(isModern(s)?A.minBandThickness(s):1.4,isModern(s)?3.4:3,.1)};
  if(isModern(s)){
-  Object.assign(r,{stoneWidth:ticks(1.5,A.maxStoneWidth(s),.1),stoneDepth:ticks(1,A.maxStoneDepth(s),.1),bezelWall:ticks(.35,.7,.05)});
+  Object.assign(r,{stoneWidth:ticks(1.5,A.maxStoneWidth(s),.1),stoneDepth:ticks(1,A.maxStoneDepth(s),.1),bezelWall:ticks(.5,.7,.05)});
   if(!SQUARE_SHAPES.includes(s.shape))r.stoneLength=ticks(A.minStoneLength(s),A.maxStoneLength(s),.1);
   if(!A.singleStone(s)&&!['openpair','fullcircle'].includes(s.style))r.dailyCount=ticks(1,A.maxDailyStones(s),1);
   if(modernLayout(s).stones.length>1&&s.style!=='fullcircle')r.dailySpacing=ticks(0,.5,.05);

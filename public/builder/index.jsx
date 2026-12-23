@@ -1,7 +1,7 @@
 import DE from "../locales/de.json";
 import {
   OPTIONS,
-  singleStone, applyDesignPatch, minStoneLength, maxStoneWidth, maxStoneLength, maxStoneDepth, minBandThickness, minBandWidth, maxAccentSize,
+  singleStone, applyDesignPatch, minStoneLength, maxStoneWidth, maxStoneLength, maxStoneDepth, minBandThickness, minBandWidth, minClassicWidth, maxAccentSize,
   DEFAULT,
   normalize,
   readDesign,
@@ -1101,7 +1101,7 @@ function RingBuilder({ lang = "hu", onQuote, onUpload }) {
             {step === 3 && isModern(s) && <>
               <h3>{L('Arányok és foglalat','Proportions and setting')}</h3>
               {slider('thickness',L('Alap falvastagsága','Base metal thickness'),minBandThickness(s),3.4,.1,'mm')}
-              {modernLayout(s).stones.length>0&&slider('bezelWall',L('Foglalat pereme','Bezel wall'),.35,.7,.05,'mm')}
+              {modernLayout(s).stones.length>0&&slider('bezelWall',L('Foglalat pereme','Bezel wall'),.5,.7,.05,'mm')}
               {['chevron','ribbon','crown','contour','curvedoval','wavebezel','asymmetric'].includes(s.style)&&slider('sculpt',L('Ív mélysége','Curve depth'),.4,2.5,.1,'mm')}
               {modernLayout(s).stones.length>1&&<label className="rb-toggle"><input type="checkbox" checked={s.alternateGems} onChange={e=>change({alternateGems:e.target.checked})}/>{L('Váltakozó kőszínek','Alternating stone colours')}</label>}
               {s.alternateGems&&modernLayout(s).stones.length>1&&tones('sideTone')}
@@ -1261,7 +1261,7 @@ function RingBuilder({ lang = "hu", onQuote, onUpload }) {
                 {slider(
                   "width",
                   L("Sín szélessége", "Band width"),
-                  isModern(s)?minBandWidth(s):1.6,
+                  isModern(s)?minBandWidth(s):minClassicWidth(s),
                   isModern(s)?10:5,
                   0.1,
                   "mm",
@@ -1286,9 +1286,10 @@ function RingBuilder({ lang = "hu", onQuote, onUpload }) {
                           change({ prongs: Number(e.target.value) })
                         }
                       >
-                        <option value="4">4</option>
-                        <option value="6">6</option>
-                        <option value="8">8</option>
+                        {/* A marquise or pear always has claws on its points. */}
+                        {s.shape!=="marquise"&&<option value="4">{s.shape==="pear"?L("5 (1 a csúcson)","5 (1 on the point)"):"4"}</option>}
+                        <option value="6">{s.shape==="marquise"?L("6 (2 a csúcsokon)","6 (2 on the points)"):s.shape==="pear"?L("6 (1 a csúcson)","6 (1 on the point)"):"6"}</option>
+                        <option value="8">{s.shape==="marquise"?L("8 (2 a csúcsokon)","8 (2 on the points)"):s.shape==="pear"?L("8 (1 a csúcson)","8 (1 on the point)"):"8"}</option>
                       </select>
                     </label>
                   )}
